@@ -141,7 +141,7 @@ export class LunarScene {
   /** Chase-camera orbit input (look deltas in radians, zoom factor). */
   applyLook(lookX: number, lookY: number, zoom: number): void {
     this.yaw -= lookX;
-    this.pitch = clamp(this.pitch + lookY, -0.2, 1.45);
+    this.pitch = clamp(this.pitch + lookY, -1.4, 1.48);
     if (zoom !== 0) this.distance = clamp(this.distance * Math.exp(zoom), 14, 400);
   }
 

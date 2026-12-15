@@ -337,6 +337,7 @@ export class FlightScene {
       vehicleLength: this.rocket.length(),
       shake,
       time: this.time,
+      nearGround: altitude < 400,
     });
     const inCockpit = this.rig.mode === 'cockpit' && !this.rig.transitioning;
     this.cockpit.group.visible = inCockpit && !veh.destroyed;
@@ -395,6 +396,34 @@ export class FlightScene {
     this.sky.mesh.visible = false;
     this.placeMoon(sim);
   }
+
+  /** Turns the external camera to look past the vehicle towards the Moon or the Earth. */
+  aimCamera(target: 'moon' | 'earth'): void {
+    const goal = target === 'moon' ? this.tmp2.copy(this.moon.mesh.position).multiplyScalar(1000) : this.tmp2.set(0, 0, 0);
+    const dir = goal.sub(this.rI).normalize();
+    this.rig.aim(dir, { up: this.up, downrange: this.downrange });
+  }
+
+  /**
+   * Where a far body appears on screen: normalised device coordinates (−1..1, y up) of
+   * its centre and whether it is in front of the camera and inside the view. For bodies
+   * behind the camera the direction is still meaningful (for an edge arrow).
+   */
+  bodyScreen(target: 'moon' | 'earth'): { x: number; y: number; inView: boolean; behind: boolean } {
+    const cam = this.farCamera;
+    const p = target === 'moon' ? this.moon.mesh.position : this.earthCentre;
+    this.invQ.copy(cam.quaternion).invert();
+    const rel = this.tmp2.copy(p).sub(cam.position).applyQuaternion(this.invQ);
+    const th = Math.tan((cam.fov * Math.PI) / 360);
+    const behind = rel.z >= 0;
+    const depth = Math.max(1e-6, Math.abs(rel.z));
+    const x = rel.x / depth / (th * cam.aspect);
+    const y = rel.y / depth / th;
+    return { x, y, inView: !behind && Math.abs(x) <= 1 && Math.abs(y) <= 1, behind };
+  }
+
+  private readonly tmp2 = new THREE.Vector3();
+  private readonly invQ = new THREE.Quaternion();
 
   /** 0..1: how close the camera is to the lunar surface (far-layer Moon detail). */
   setMoonCloseness(k: number): void {

@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { NOISE_GLSL } from '../shaders/noise';
+import { attachHorizonCap, capResolution, HORIZON_CAP_GLSL, horizonCapGeometry } from './horizonSphere';
 
 const VERT = /* glsl */ `
 varying vec3 vObjN;
 varying vec3 vWorldN;
 varying vec3 vWorldPos;
+${HORIZON_CAP_GLSL}
 void main() {
-  vObjN = normalize(position);
-  vWorldN = normalize(mat3(modelMatrix) * normal);
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 p = horizonCapPosition();
+  vObjN = normalize(p);
+  vWorldN = normalize(mat3(modelMatrix) * vObjN);
+  vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPos = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
@@ -95,12 +98,16 @@ export class Moon {
     uBump: { value: 1 },
     /** 0 = far, 1 = seen from low lunar orbit (finer detail, softer relief). */
     uClose: { value: 0 },
+    uCamObj: { value: new THREE.Vector3(0, 0, 1e9) },
+    uCapR: { value: 1 },
   };
 
   constructor(radius: number, segments: number, detail = false) {
     this.uniforms.uBump.value = radius * 0.0025;
+    this.uniforms.uCapR.value = radius;
+    const cap = capResolution(segments * 2);
     this.mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, segments, Math.round(segments * 0.66)),
+      horizonCapGeometry(radius, cap.rings, cap.segments),
       new THREE.ShaderMaterial({
         uniforms: this.uniforms,
         vertexShader: VERT,
@@ -108,6 +115,7 @@ export class Moon {
         defines: detail ? { HIGH_DETAIL: 1 } : {},
       }),
     );
+    attachHorizonCap(this.mesh, this.uniforms);
   }
 
   dispose(): void {

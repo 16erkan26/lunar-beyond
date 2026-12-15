@@ -1,7 +1,7 @@
 {
   "name": "lunar-beyond",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "LUNAR: BEYOND — Earth to Moon voyage simulator (Phase 4: PC version and polish)",
   "type": "module",
   "scripts": {

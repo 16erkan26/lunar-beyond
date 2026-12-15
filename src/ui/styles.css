@@ -1962,3 +1962,206 @@ body.desktop .perf-overlay {
   bottom: auto;
   top: calc(var(--sat) + 76px);
 }
+
+/* ===================================================================== Auto mission, map, markers */
+
+/* Second top-left box (stage · pitch · guidance) never runs under the telemetry cells. */
+.hud .tl .box + .box {
+  max-width: 150px;
+  overflow: hidden;
+}
+.hud .tl .box + .box .label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud .tl .box:first-child {
+  max-width: 240px;
+}
+.hud .tl .box:first-child .label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Phones: the telemetry cells need the width. Stage count is on the fuel gauge and the
+   guidance mode on the OTO button, so the second box is dropped. */
+@media (max-width: 1000px) {
+  body:not(.desktop) .hud .tl .box + .box {
+    display: none;
+  }
+  body:not(.desktop) .hud .tl .box:first-child {
+    max-width: 190px;
+  }
+}
+.hud .phase.auto-on {
+  color: var(--ok);
+}
+.controls .mission-btn {
+  min-height: 34px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  padding: 0 4px;
+}
+.controls .mission-btn.selected {
+  background: rgba(87, 227, 143, 0.28);
+  border-color: var(--ok);
+  box-shadow: 0 0 10px rgba(87, 227, 143, 0.35);
+}
+.context button.auto-go {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(87, 227, 143, 0.2);
+  border-color: rgba(87, 227, 143, 0.75);
+}
+
+/* Phone / tablet mini map (next to the throttle). */
+.minimap {
+  position: absolute;
+  left: calc(var(--sal) + var(--pad) + 72px);
+  top: calc(var(--sat) + 64px);
+  width: 112px;
+  height: 112px;
+  border-radius: 12px;
+  background: rgba(4, 10, 20, 0.62);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  transition: width 0.2s ease, height 0.2s ease;
+  pointer-events: auto;
+}
+.minimap.expanded {
+  width: min(260px, 46vh);
+  height: min(260px, 46vh);
+  background: rgba(4, 10, 20, 0.85);
+}
+.minimap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+.minimap .mm-caption {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  right: 46px;
+  font-size: 9px;
+  color: var(--dim);
+  pointer-events: none;
+}
+.minimap .mm-mode {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  min-height: 20px;
+  min-width: 0;
+  padding: 0 5px;
+  font-size: 8px;
+  font-weight: 700;
+}
+@media (max-height: 420px) {
+  .minimap {
+    left: calc(var(--sal) + var(--pad) + 64px);
+    top: calc(var(--sat) + 56px);
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/* Moon / Earth screen markers. */
+.body-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.body-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.body-marker .bm-ring {
+  position: absolute;
+  left: -15px;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(220, 230, 255, 0.75);
+  box-shadow: 0 0 8px rgba(160, 200, 255, 0.4);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.body-marker .bm-arrow {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  display: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.body-marker .bm-arrow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(230, 235, 245, 0.92);
+  clip-path: polygon(100% 50%, 0 0, 28% 50%, 0 100%);
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.8));
+}
+.body-marker .bm-label {
+  position: absolute;
+  left: 0;
+  top: 18px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #e8eef8;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.body-marker.off .bm-ring {
+  display: none;
+}
+.body-marker.off .bm-arrow {
+  display: block;
+}
+.body-marker.off .bm-label {
+  top: 12px;
+  opacity: 0.9;
+}
+.body-marker.earth .bm-ring {
+  border-color: rgba(120, 180, 255, 0.8);
+}
+.body-marker.earth .bm-arrow::before {
+  background: rgba(120, 180, 255, 0.95);
+}
+.body-marker.off.down .bm-label {
+  top: -28px;
+}
+.body-marker.occluded .bm-ring {
+  border-style: dashed;
+  opacity: 0.6;
+}
+.body-marker.off.left .bm-label {
+  transform: translateX(14px);
+  top: -7px;
+}
+.body-marker.off.right .bm-label {
+  transform: translateX(calc(-100% - 14px));
+  top: -7px;
+}
+/* PC: the key hint may take two lines; keep the bottom instrument row above it. */
+body.desktop:not(.touch) .hud .bottom {
+  bottom: calc(var(--sab) + 38px);
+}

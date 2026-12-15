@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { NOISE_GLSL } from '../shaders/noise';
+import { attachHorizonCap, capResolution, HORIZON_CAP_GLSL, horizonCapGeometry } from './horizonSphere';
 
 export interface EarthOptions {
   radius: number;
@@ -12,15 +13,18 @@ export interface EarthOptions {
   atmosphereQuality?: number;
 }
 
-const SURFACE_VERT = /* glsl */ `
+/** Surface and cloud shells on the camera-adaptive horizon cap (smooth limb). */
+const CAP_VERT = /* glsl */ `
 varying vec3 vObjN;
 varying vec3 vWorldN;
 varying vec3 vWorldPos;
+${HORIZON_CAP_GLSL}
 void main() {
-  vObjN = normalize(position);
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 p = horizonCapPosition();
+  vObjN = normalize(p);
+  vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPos = wp.xyz;
-  vWorldN = normalize(mat3(modelMatrix) * normal);
+  vWorldN = normalize(mat3(modelMatrix) * vObjN);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
@@ -185,6 +189,8 @@ export class Earth {
     uHaze: { value: 0 },
     uHazeColor: { value: new THREE.Color(0.65, 0.75, 0.88) },
     uHazeDistance: { value: 80 },
+    uCamObj: { value: new THREE.Vector3(0, 0, 1e9) },
+    uCapR: { value: 1 },
   };
   private readonly atmoUniforms = {
     uSunDir: this.uniforms.uSunDir,
@@ -194,24 +200,29 @@ export class Earth {
     uSunDir: this.uniforms.uSunDir,
     uCloudAngle: this.uniforms.uCloudAngle,
     uOpacity: { value: 1 },
+    uCamObj: { value: new THREE.Vector3(0, 0, 1e9) },
+    uCapR: { value: 1 },
   };
 
   constructor(opts: EarthOptions) {
-    const geo = new THREE.SphereGeometry(opts.radius, opts.segments, Math.round(opts.segments * 0.66));
+    const cap = capResolution(opts.segments);
+    const cloudR = opts.radius * (1 + 12 / 6371);
+    this.uniforms.uCapR.value = opts.radius;
+    this.cloudUniforms.uCapR.value = cloudR;
     this.surface = new THREE.Mesh(
-      geo,
+      horizonCapGeometry(opts.radius, cap.rings, cap.segments),
       new THREE.ShaderMaterial({
         uniforms: this.uniforms,
-        vertexShader: SURFACE_VERT,
+        vertexShader: CAP_VERT,
         fragmentShader: SURFACE_FRAG,
         defines: opts.detail ? { HIGH_DETAIL: 1 } : {},
       }),
     );
     this.clouds = new THREE.Mesh(
-      new THREE.SphereGeometry(opts.radius * (1 + 12 / 6371), opts.segments, Math.round(opts.segments * 0.66)),
+      horizonCapGeometry(cloudR, cap.rings, cap.segments),
       new THREE.ShaderMaterial({
         uniforms: this.cloudUniforms,
-        vertexShader: SURFACE_VERT,
+        vertexShader: CAP_VERT,
         fragmentShader: CLOUD_FRAG,
         defines: (opts.cloudQuality ?? 1) >= 2 ? { CLOUD_HQ: 1 } : {},
         transparent: true,
@@ -231,6 +242,8 @@ export class Earth {
         depthWrite: false,
       }),
     );
+    attachHorizonCap(this.surface, this.uniforms);
+    attachHorizonCap(this.clouds, this.cloudUniforms);
     this.cloudsEnabled = (opts.cloudQuality ?? 1) > 0;
     this.clouds.visible = this.cloudsEnabled;
     this.group.add(this.surface, this.clouds, this.atmosphere);

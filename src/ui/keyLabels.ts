@@ -69,6 +69,7 @@ const HINTS: Record<InputContext, HintItem[]> = {
     'stage',
     'startCountdown',
     'guidanceAuto',
+    'missionAuto',
     'burn',
     'toggleCamera',
     'nav',

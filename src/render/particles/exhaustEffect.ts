@@ -88,12 +88,14 @@ export class ExhaustEffect {
     this.perp2.crossVectors(f.dir, this.perp1).normalize();
 
     const exhaustSpeed = 120 + 160 * level;
-    const spread = 0.06 + 0.55 * vac;
+    // Vacuum plumes expand, but they are thin and faint: keep the size bounded and the
+    // brightness down so the bloom does not turn them into a screen-filling fireball.
+    const spread = 0.06 + 0.22 * vac;
     const R = f.nozzleRadius;
     const e = this.e;
 
     // ---------------- flame cones
-    const coneLen = R * (14 + 70 * level) * (1 + 1.2 * vac);
+    const coneLen = R * (14 + 70 * level) * (1 + 0.35 * vac);
     this.cones.forEach((c, i) => {
       const nz = f.nozzles[i];
       const on = !!nz && level > 0.01;
@@ -104,8 +106,8 @@ export class ExhaustEffect {
       c.mesh.quaternion.copy(this.q);
       c.uniforms.uLength.value = coneLen;
       c.uniforms.uR0.value = R * 0.92;
-      c.uniforms.uR1.value = R * (2.8 + 5 * vac);
-      c.uniforms.uIntensity.value = Math.min(1, level * 1.2) * (0.55 + 0.45 * pr + 0.2 * vac);
+      c.uniforms.uR1.value = R * (2.8 + 2.2 * vac);
+      c.uniforms.uIntensity.value = Math.min(1, level * 1.2) * (0.42 + 0.58 * pr);
       c.uniforms.uTime.value = f.time;
       c.uniforms.uDiamonds.value = pr;
       const h = this.halos[i];
@@ -113,10 +115,10 @@ export class ExhaustEffect {
         h.mesh.visible = true;
         h.mesh.position.copy(nz);
         h.mesh.quaternion.copy(this.q);
-        h.uniforms.uLength.value = coneLen * 1.35;
+        h.uniforms.uLength.value = coneLen * 1.25;
         h.uniforms.uR0.value = R * 1.3;
-        h.uniforms.uR1.value = R * (5 + 9 * vac);
-        h.uniforms.uIntensity.value = c.uniforms.uIntensity.value * 0.3;
+        h.uniforms.uR1.value = R * (5 + 3.5 * vac);
+        h.uniforms.uIntensity.value = c.uniforms.uIntensity.value * (0.3 - 0.15 * vac);
         h.uniforms.uTime.value = f.time * 0.7;
         h.uniforms.uDiamonds.value = 0;
       }
@@ -163,8 +165,8 @@ export class ExhaustEffect {
         setVel(exhaustSpeed * (0.7 + Math.random() * 0.4), spread * 0.6, 1);
         e.life = 0.12 + Math.random() * 0.16 * (0.5 + level);
         e.size0 = R * 3.2;
-        e.size1 = R * (7 + 8 * vac);
-        e.r0 = 1; e.g0 = 0.9; e.b0 = 0.7; e.a0 = 0.6 * (0.4 + 0.6 * pr) + 0.2;
+        e.size1 = R * (7 + 3 * vac);
+        e.r0 = 1; e.g0 = 0.9; e.b0 = 0.7; e.a0 = 0.55 * (0.3 + 0.7 * pr) + 0.1;
         e.r1 = 1; e.g1 = 0.45; e.b1 = 0.12; e.a1 = 0;
         e.drag = 0.5 + 4 * pr;
         e.gravity = 0;
@@ -178,8 +180,8 @@ export class ExhaustEffect {
         setVel(exhaustSpeed * 0.5, spread * 1.2, 1);
         e.life = 0.25 + Math.random() * 0.3;
         e.size0 = R * 7;
-        e.size1 = R * (16 + 20 * vac);
-        e.r0 = 1; e.g0 = 0.55; e.b0 = 0.18; e.a0 = 0.3 + 0.12 * pr;
+        e.size1 = R * (16 + 5 * vac);
+        e.r0 = 1; e.g0 = 0.55; e.b0 = 0.18; e.a0 = (0.3 + 0.12 * pr) * (0.3 + 0.7 * pr);
         e.r1 = 0.6; e.g1 = 0.12; e.b1 = 0.04; e.a1 = 0;
         e.drag = 1 + 3 * pr;
         e.gravity = 0;

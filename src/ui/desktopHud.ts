@@ -1,44 +1,12 @@
 import { formatNumber, t, type TranslationKey } from '../i18n/i18n';
 import type { Telemetry } from '../mission/simulation';
 import type { VoyageTelemetry } from '../mission/voyage';
-import { EARTH_MU, EARTH_RADIUS, MOON_MU, MOON_RADIUS } from '../physics/constants';
-import { MOON_SOI } from '../physics/moonEphemeris';
+import { MOON_RADIUS } from '../physics/constants';
 import { button, el, setText, toggleClass } from './dom';
+import { OrbitMapView, type MapMode, type P2 } from './orbitMap';
 import { tip } from './tooltip';
 
-export interface P2 {
-  x: number;
-  y: number;
-}
-
-/**
- * Points of the two-body conic through state (r, v) around a body with parameter mu,
- * in the orbital plane (the simulation is planar, X–Y). Hyperbolas are cut before their
- * asymptotes; every point farther than `maxR` is dropped. Pure (unit-tested).
- */
-export function conicPoints(r: P2, v: P2, mu: number, maxR: number, n = 180): P2[] {
-  const rm = Math.hypot(r.x, r.y);
-  const v2 = v.x * v.x + v.y * v.y;
-  const rv = r.x * v.x + r.y * v.y;
-  const h = r.x * v.y - r.y * v.x;
-  if (rm < 1 || Math.abs(h) < 1e-6) return [];
-  const ex = ((v2 - mu / rm) * r.x - rv * v.x) / mu;
-  const ey = ((v2 - mu / rm) * r.y - rv * v.y) / mu;
-  const e = Math.hypot(ex, ey);
-  const p = (h * h) / mu;
-  const w = Math.atan2(ey, ex);
-  const lim = e < 1 ? Math.PI : Math.acos(-1 / e) - 0.02;
-  const out: P2[] = [];
-  for (let i = 0; i <= n; i++) {
-    const nu = -lim + (2 * lim * i) / n;
-    const den = 1 + e * Math.cos(nu);
-    if (den <= 1e-6) continue;
-    const rr = p / den;
-    if (rr > maxR) continue;
-    out.push({ x: rr * Math.cos(w + nu), y: rr * Math.sin(w + nu) });
-  }
-  return out;
-}
+export { conicPoints, type P2 } from './orbitMap';
 
 export interface DesktopHudFrame {
   tel: Telemetry;
@@ -49,8 +17,6 @@ export interface DesktopHudFrame {
   moon: P2;
   moonV: P2;
 }
-
-type MapMode = 'auto' | 'earth' | 'moon';
 
 interface Row {
   value: HTMLElement;
@@ -66,6 +32,7 @@ export class DesktopHud {
   private readonly canvas = el('canvas', { class: 'orbit-map' }) as HTMLCanvasElement;
   private readonly mapLabel = el('div', { class: 'map-label' });
   private mode: MapMode = 'auto';
+  private readonly map = new OrbitMapView();
   private timer = 0;
   private readonly modeBtns: Record<MapMode, HTMLButtonElement>;
 
@@ -173,96 +140,6 @@ export class DesktopHud {
   }
 
   private drawMap(f: DesktopHudFrame): void {
-    const c = this.canvas;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const cssW = Math.max(120, c.clientWidth || 240);
-    const cssH = Math.max(120, c.clientHeight || 240);
-    if (c.width !== Math.round(cssW * dpr) || c.height !== Math.round(cssH * dpr)) {
-      c.width = Math.round(cssW * dpr);
-      c.height = Math.round(cssH * dpr);
-    }
-    const g = c.getContext('2d');
-    if (!g) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, cssW, cssH);
-    const rel = { x: f.r.x - f.moon.x, y: f.r.y - f.moon.y };
-    const nearMoon = Math.hypot(rel.x, rel.y) < MOON_SOI;
-    const moonView = this.mode === 'moon' || (this.mode === 'auto' && nearMoon);
-    const cx = cssW / 2;
-    const cy = cssH / 2;
-    const css = getComputedStyle(this.root);
-    const accent = css.getPropertyValue('--accent').trim() || '#6fd3ff';
-    const warm = css.getPropertyValue('--accent-2').trim() || '#ffb547';
-    const dim = 'rgba(140,200,255,0.35)';
-
-    if (moonView) {
-      const vRel = { x: f.v.x - f.moonV.x, y: f.v.y - f.moonV.y };
-      const dist = Math.hypot(rel.x, rel.y);
-      const extent = Math.max(MOON_RADIUS * 2.2, Math.min(MOON_SOI, dist * 1.4));
-      const k = (Math.min(cssW, cssH) / 2 - 8) / extent;
-      const P = (p: P2) => [cx + p.x * k, cy - p.y * k] as const;
-      this.body(g, cx, cy, MOON_RADIUS * k, '#9a9a96');
-      this.path(g, conicPoints(rel, vRel, MOON_MU, MOON_SOI), P, accent);
-      const [vx, vy] = P(rel);
-      this.marker(g, vx, vy, warm);
-      // Direction to Earth.
-      const e = Math.atan2(-f.moon.y, -f.moon.x);
-      g.fillStyle = dim;
-      g.font = '11px system-ui, sans-serif';
-      g.fillText(`→ ${t('dhud.map.earth')}`, cx + Math.cos(e) * (cssW / 2 - 40) - 14, cy - Math.sin(e) * (cssH / 2 - 14));
-      setText(this.mapLabel, t('dhud.map.moonCentred', { km: formatNumber(extent / 1000, 0) }));
-    } else {
-      const dist = Math.hypot(f.r.x, f.r.y);
-      const moonDist = Math.hypot(f.moon.x, f.moon.y);
-      const farOut = f.voyage && f.voyage.phase !== 'ascent' && f.voyage.phase !== 'parkingOrbit';
-      const extent = Math.max(EARTH_RADIUS * 2.5, dist * 1.25, farOut ? moonDist * 1.08 : 0);
-      const k = (Math.min(cssW, cssH) / 2 - 8) / extent;
-      const P = (p: P2) => [cx + p.x * k, cy - p.y * k] as const;
-      if (farOut) {
-        g.strokeStyle = dim;
-        g.setLineDash([3, 4]);
-        g.beginPath();
-        g.arc(cx, cy, moonDist * k, 0, Math.PI * 2);
-        g.stroke();
-        g.setLineDash([]);
-        const [mx, my] = P(f.moon);
-        this.body(g, mx, my, Math.max(3, MOON_RADIUS * k), '#9a9a96');
-      }
-      this.body(g, cx, cy, Math.max(4, EARTH_RADIUS * k), '#2f6db5');
-      this.path(g, conicPoints(f.r, f.v, EARTH_MU, extent * 1.5), P, accent);
-      const [vx, vy] = P(f.r);
-      this.marker(g, vx, vy, warm);
-      setText(this.mapLabel, t('dhud.map.earthCentred', { km: formatNumber(extent / 1000, 0) }));
-    }
-  }
-
-  private body(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
-    g.fillStyle = color;
-    g.beginPath();
-    g.arc(x, y, Math.max(2, r), 0, Math.PI * 2);
-    g.fill();
-  }
-
-  private path(g: CanvasRenderingContext2D, pts: P2[], P: (p: P2) => readonly [number, number], color: string): void {
-    if (pts.length < 2) return;
-    g.strokeStyle = color;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    pts.forEach((p, i) => {
-      const [x, y] = P(p);
-      if (i === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    });
-    g.stroke();
-  }
-
-  private marker(g: CanvasRenderingContext2D, x: number, y: number, color: string): void {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(x, y - 6);
-    g.lineTo(x + 5, y + 4);
-    g.lineTo(x - 5, y + 4);
-    g.closePath();
-    g.fill();
+    setText(this.mapLabel, this.map.draw(this.canvas, f, this.mode));
   }
 }

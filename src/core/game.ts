@@ -15,7 +15,9 @@ import type { SurfaceSim } from '../surface/surfaceSim';
 import type { V3 } from '../interior/layout';
 import { Copilot, type CopilotLine } from '../mission/copilot';
 import type { SimEvent } from '../mission/events';
+import { MissionAutopilot, type MissionAutoStep } from '../mission/missionAutopilot';
 import { Simulation } from '../mission/simulation';
+import { EARTH_RADIUS } from '../physics/constants';
 import { moonPosition, moonVelocity } from '../physics/moonEphemeris';
 import { PerfOverlay } from '../render/perfMonitor';
 import { PostPipeline } from '../render/postProcessing';
@@ -35,7 +37,9 @@ import { QUICK_SAVE_KEY, SaveSystem } from '../save/saveSystem';
 import { SettingsStore, type Settings, type TutorialId } from '../save/settings';
 import { defaultStorage } from '../save/storage';
 import { ControlsMenu } from '../ui/controlsMenu';
+import { BodyMarkers, type BodyScreen } from '../ui/bodyMarkers';
 import { DesktopHud } from '../ui/desktopHud';
+import { MiniMap } from '../ui/miniMap';
 import { el } from '../ui/dom';
 import { showFatalError } from '../ui/errorScreen';
 import { Hud } from '../ui/hud';
@@ -57,6 +61,9 @@ type Mode = 'menu' | 'flight';
 type View = 'exterior' | 'interior';
 
 const KM = 1 / 1000;
+
+/** Flight inputs that hand control back from the auto mission to the player. */
+const TAKEOVER_ACTIONS = new Set<string>(['throttleMax', 'throttleCut', 'stage', 'abort', 'burn', 'cutoff']);
 
 /**
  * Top-level orchestrator: owns the renderer, the main loop, scenes, UI, audio, input and
@@ -105,6 +112,12 @@ export class Game {
   private copilot: Copilot | null = null;
   private hud: Hud | null = null;
   private desktopHud: DesktopHud | null = null;
+  /** Phone / tablet navigation map and the Moon / Earth screen markers. */
+  private miniMap: MiniMap | null = null;
+  private markers: BodyMarkers | null = null;
+  /** "Otomatik görev": whole-mission autopilot (off until the player engages it). */
+  private missionAuto = new MissionAutopilot();
+  private lastAutoStep: MissionAutoStep = 'off';
   private interior: InteriorSim | null = null;
   private interiorScene: InteriorScene | null = null;
   private interiorHud: InteriorHud | null = null;
@@ -644,6 +657,8 @@ export class Game {
     this.interior.activeCap = this.profile.interiorActiveProps;
     this.flight = new FlightScene(sim, this.profile, window.innerWidth / window.innerHeight);
     this.lunar = this.createLunar(sim, copilot, surface);
+    this.missionAuto = new MissionAutopilot();
+    this.lunar.autoMission = () => this.missionAuto.enabled;
     this.applyEnvironment();
     this.mode = 'flight';
     this.view = 'exterior';
@@ -706,6 +721,11 @@ export class Game {
     if (!this.sim) return;
     this.hud = new Hud(this.input, () => this.openPause(), this.sim.def.stages.length);
     this.desktopHud = new DesktopHud();
+    this.miniMap = new MiniMap();
+    this.markers = new BodyMarkers((b) => {
+      this.flight?.aimCamera(b);
+      this.audio.click();
+    });
     this.interiorHud = new InteriorHud(this.input, () => this.openPause());
     this.lunar?.resetUi();
     this.attachScreen();
@@ -730,6 +750,12 @@ export class Game {
       if (this.lunar) extra.push(this.lunar.orbitButton);
       // PC layout: its own telemetry column and orbit map (not a scaled phone HUD).
       if (this.desktopHud && this.layoutIsDesktop()) extra.push(this.desktopHud.root);
+      else if (this.miniMap) extra.push(this.miniMap.root);
+      // Moon / Earth markers sit under the HUD (the HUD's buttons stay on top).
+      if (this.markers) {
+        this.screenLayer.replaceChildren(this.markers.root, root, ...extra, this.subtitles.root);
+        return;
+      }
     }
     this.screenLayer.replaceChildren(root, ...extra, this.subtitles.root);
   }
@@ -808,6 +834,9 @@ export class Game {
     this.copilot = null;
     this.hud = null;
     this.desktopHud = null;
+    this.miniMap = null;
+    this.markers = null;
+    this.missionAuto.disengage();
     this.freeLook = false;
     this.view = 'exterior';
     this.input.context = 'flight';
@@ -869,6 +898,7 @@ export class Game {
     const sim = this.sim!;
     this.audio.onEvent(e);
     this.rumbleFor(e);
+    this.missionAuto.onEvent(e);
     this.say(this.copilot!.handle(e));
     if (e.type === 'engine.ignition' && e.onPad && sim.padTwrAt(sim.vehicle.throttle) < 1) {
       this.say(this.copilot!.lowThrottleWarning());
@@ -986,6 +1016,33 @@ export class Game {
     }
   }
 
+  /** OTO GÖREV button / key: engage or release the whole-mission autopilot. */
+  private toggleMissionAuto(): void {
+    const sim = this.sim;
+    if (!sim) return;
+    this.audio.click();
+    if (this.missionAuto.enabled) {
+      this.missionAuto.disengage();
+      this.toast.show(t('mauto.off'), 3000);
+      return;
+    }
+    const p = sim.voyage.phase;
+    if (sim.phase === 'destroyed' || sim.vehicle.destroyed || p === 'lost' || p === 'landed' || p === 'descent') {
+      this.toast.show(t('mauto.unavailable'), 3000);
+      return;
+    }
+    this.overlayLayer.querySelector('.site-panel')?.remove();
+    this.missionAuto.engage(sim);
+    this.toast.show(t('mauto.on'), 6500);
+  }
+
+  /** The player touched a flight control: the auto mission hands over. */
+  private missionTakeover(): void {
+    if (!this.missionAuto.enabled) return;
+    this.missionAuto.disengage();
+    this.toast.show(t('mauto.takeover'), 4500);
+  }
+
   private quickSave(): void {
     if (this.mode !== 'flight' || !this.sim || !this.copilot) return;
     if (this.sim.phase === 'destroyed' || this.lunar?.surface?.failed) {
@@ -1040,7 +1097,12 @@ export class Game {
       }
       if (this.globalAction(a)) continue;
       if (this.paused) continue;
+      if (a === 'missionAuto') {
+        this.toggleMissionAuto();
+        continue;
+      }
       if (lunarView && this.lunar!.action(a)) continue;
+      if (TAKEOVER_ACTIONS.has(a) && this.view === 'exterior') this.missionTakeover();
       switch (a) {
         case 'throttleMax':
           sim.command({ type: 'setThrottle', value: 1 });
@@ -1062,6 +1124,9 @@ export class Game {
           break;
         case 'toggleCamera':
           flight.toggleCamera();
+          break;
+        case 'lookMoon':
+          flight.aimCamera('moon');
           break;
         case 'toggleInterior':
           this.setView(this.view === 'interior' ? 'exterior' : 'interior');
@@ -1103,6 +1168,7 @@ export class Game {
       if (f.throttleAbsolute !== null) sim.command({ type: 'setThrottle', value: f.throttleAbsolute });
       return;
     }
+    if (f.throttleAbsolute !== null || f.throttleRate !== 0 || (f.pitch !== 0 && f.pitch !== this.lastPitch)) this.missionTakeover();
     if (f.throttleAbsolute !== null) sim.command({ type: 'setThrottle', value: f.throttleAbsolute });
     if (f.throttleRate !== 0) sim.command({ type: 'adjustThrottle', delta: f.throttleRate * dt });
     if (f.pitch !== this.lastPitch) {
@@ -1219,6 +1285,12 @@ export class Game {
     this.applyInput(dt);
 
     if (!this.paused) {
+      this.missionAuto.update(sim, dt);
+      const step = this.missionAuto.step(sim);
+      if (step !== this.lastAutoStep) {
+        if (step !== 'off' && this.lastAutoStep !== 'off') this.toast.show(`${t('control.missionAuto')}: ${t(`mauto.step.${step}` as TranslationKey)}`, 3500);
+        this.lastAutoStep = step;
+      }
       // Fixed real-time steps; each advances the simulation by fixedDt × the regime's time
       // scale (1, or the fixed translunar compression during the coast).
       this.clock.advance(sim, dt);
@@ -1284,13 +1356,14 @@ export class Game {
           fps,
         });
       } else if (this.hud) {
+        const v = sim.vehicle;
+        const a0 = sim.voyage.moonAngle0;
+        const m = moonPosition(a0, sim.clock);
+        const mv = moonVelocity(a0, sim.clock);
         if (this.desktopHud && this.desktopHud.root.isConnected) {
-          const v = sim.vehicle;
-          const a0 = sim.voyage.moonAngle0;
-          const m = moonPosition(a0, sim.clock);
-          const mv = moonVelocity(a0, sim.clock);
           this.desktopHud.update(1 / 15, { tel, voyage, r: v.r, v: v.v, moon: m, moonV: mv });
         }
+        this.miniMap?.update(1 / 15, { voyage, r: v.r, v: v.v, moon: m, moonV: mv });
         const preLaunch = tel.phase === 'prep' || tel.phase === 'ready' || tel.phase === 'countdown' || tel.phase === 'released';
         const twrFull = sim.padTwrAt(1);
         this.hud.update(tel, {
@@ -1300,8 +1373,33 @@ export class Game {
           fps,
           voyage,
           burnArmed: sim.voyage.burnArmed,
+          missionAuto: this.missionAuto.step(sim),
         });
       }
+    }
+    // Markers from lift-off on (the pad view is busy with the checklist).
+    if (!inside && this.markers && this.markers.root.isConnected && sim.phase === 'flight') {
+      const r = sim.vehicle.r;
+      const moonDist = sim.moonPosition().sub(r).length();
+      // Close to a body it fills the view: a marker on its centre would only confuse.
+      const moonFar = moonDist > 6_000_000;
+      const earthFar = tel.altitude > 25_000_000;
+      let moonScreen: BodyScreen | null = moonFar ? this.flight.bodyScreen('moon') : null;
+      if (moonScreen) {
+        // Is the Earth between the ship and the Moon?
+        const d = sim.moonPosition().sub(r);
+        const k = -r.dot(d) / d.dot(d);
+        const occluded = k > 0 && k < 1 && r.addScaled(d, k).length() < EARTH_RADIUS;
+        moonScreen = { ...moonScreen, occluded };
+      }
+      this.markers.update(
+        moonScreen,
+        moonDist,
+        earthFar ? this.flight.bodyScreen('earth') : null,
+        r.length(),
+      );
+    } else if (this.markers && this.markers.root.isConnected) {
+      this.markers.update(null, 0, null, 0);
     }
     this.navTimer -= realDt;
     if (this.navPanel && this.navTimer <= 0) {

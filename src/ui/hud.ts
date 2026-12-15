@@ -2,6 +2,7 @@ import { CONFIG } from '../core/config';
 import { clamp } from '../core/math';
 import { formatNumber, languageInfo, t, type TranslationKey } from '../i18n/i18n';
 import type { InputManager } from '../input/inputManager';
+import type { MissionAutoStep } from '../mission/missionAutopilot';
 import type { Telemetry } from '../mission/simulation';
 import type { VoyageTelemetry } from '../mission/voyage';
 import type { CameraMode } from '../render/camera/cameraRig';
@@ -20,6 +21,8 @@ export interface HudContext {
   /** Translunar journey state (Phase 2). */
   voyage?: VoyageTelemetry;
   burnArmed?: boolean;
+  /** Whole-mission autopilot state ('off' when the player flies). */
+  missionAuto?: MissionAutoStep;
 }
 
 /** Mission clock; past 24 h it includes days (game time, never real time). */
@@ -86,6 +89,8 @@ export class Hud {
   private readonly burn: BurnWidget;
   private readonly voyageLine = el('div', { class: 'label' });
   private readonly alerts = el('div', { class: 'ialerts' });
+  private readonly missionBtn: HTMLButtonElement;
+  private readonly autoGoBtn: HTMLButtonElement;
 
   constructor(
     private readonly input: InputManager,
@@ -148,7 +153,9 @@ export class Hud {
       button(t('control.nav'), () => this.input.trigger('nav'), 'small'),
       button(t('control.interior'), () => this.input.trigger('toggleInterior'), 'small'),
     ]);
-    const controls = el('div', { class: 'controls' }, [extra, this.pitchRow, this.camBtn, this.stageBtn]);
+    this.missionBtn = button(t('control.missionAuto'), () => this.input.trigger('missionAuto'), 'small mission-btn');
+    const controls = el('div', { class: 'controls' }, [this.missionBtn, extra, this.pitchRow, this.camBtn, this.stageBtn]);
+    tip(this.missionBtn, bindName('missionAuto'), shortcut('flight', 'missionAuto'));
     // PC: hover tooltips with the current keyboard shortcut (mouse only; touch never sees them).
     tip(this.stageBtn, t('hint.stageTip'), shortcut('flight', 'stage'));
     tip(this.camBtn, bindName('toggleCamera'), shortcut('flight', 'toggleCamera'));
@@ -161,7 +168,8 @@ export class Hud {
     // Context area.
     this.goBtn = button(t('control.startCountdown'), () => this.input.trigger('startCountdown'), 'primary go');
     this.abortBtn = button(t('control.abort'), () => this.input.trigger('abort'), 'danger');
-    this.context.append(this.countdown, this.checklist, this.goBtn, this.twrHint, this.abortBtn, this.burn.root);
+    this.autoGoBtn = button(t('control.missionAutoGo'), () => this.input.trigger('missionAuto'), 'auto-go');
+    this.context.append(this.countdown, this.checklist, this.goBtn, this.autoGoBtn, this.twrHint, this.abortBtn, this.burn.root);
 
     const pauseBtn = button('II', onPause, 'pause-btn');
     tip(pauseBtn, t('control.pause'), 'Esc');
@@ -209,7 +217,10 @@ export class Hud {
       setText(this.met, t('hud.met', { sign: '-', time: formatClock(CONFIG.countdown.start) }));
     else setText(this.met, t('hud.met', { sign: '+', time: formatClock(tel.missionTime) }));
     const v = ctx.voyage;
-    setText(this.phase, v && inFlight && v.phase !== 'ascent' ? t(`voyage.${v.phase}`) : t(`phase.${phase}` as TranslationKey));
+    const phaseText = v && inFlight && v.phase !== 'ascent' ? t(`voyage.${v.phase}`) : t(`phase.${phase}` as TranslationKey);
+    const autoOn = (ctx.missionAuto ?? 'off') !== 'off';
+    setText(this.phase, autoOn ? `${phaseText} · ${t('control.auto')}` : phaseText);
+    toggleClass(this.phase, 'auto-on', autoOn);
     setText(this.voyageLine, v ? voyageSummary(v) : '');
     if (v) {
       this.burn.update(v, tel, ctx.burnArmed ?? false);
@@ -309,6 +320,11 @@ export class Hud {
     toggleClass(this.checklist, 'hidden', phase !== 'prep');
     if (phase === 'prep') this.renderChecklist(tel);
     toggleClass(this.goBtn, 'hidden', phase !== 'ready');
+    const auto = ctx.missionAuto ?? 'off';
+    toggleClass(this.autoGoBtn, 'hidden', !(phase === 'ready' || phase === 'prep') || auto !== 'off');
+    toggleClass(this.missionBtn, 'selected', auto !== 'off');
+    setText(this.missionBtn, t(auto !== 'off' ? 'control.missionAutoOn' : 'control.missionAuto'));
+
     toggleClass(this.abortBtn, 'hidden', !(phase === 'countdown' || phase === 'released'));
     const showHint = phase === 'ready' || phase === 'countdown' || phase === 'released';
     toggleClass(this.twrHint, 'hidden', !showHint);

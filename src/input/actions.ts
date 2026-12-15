@@ -32,7 +32,12 @@ export type Action =
   | 'quickSave'
   | 'quickLoad'
   /** Performance overlay on/off. */
-  | 'togglePerf';
+  | 'togglePerf'
+  // Auto mission and navigation aids
+  /** Whole-mission autopilot on/off. */
+  | 'missionAuto'
+  /** External camera turns towards the Moon. */
+  | 'lookMoon';
 
 /**
  * Which control set is live. The same physical key can mean different things per

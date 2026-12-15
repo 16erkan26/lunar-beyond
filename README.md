@@ -2,6 +2,16 @@
 
 Dünya'dan Ay'a yolculuk simülatörü. **Faz 1**'de oyuncu roketi rampada hazırlar, geri sayımı başlatır, kalkış yapar, kademeleri elle ayırır ve yörüngeye çıkar. **Faz 2** bunun üzerine park yörüngesini, Ay'a transfer ateşlemesini (TLI), yaklaşık 3 oyun günü süren ve 20 gerçek dakikada oynanan yolculuğu, rota düzeltmelerini, Ay yaklaşma kontrol listesini ve yürünebilir, mikro yerçekimli bir gemi içini ekler. **Faz 3** yolculuğu Ay yüzeyine taşır: Ay yörüngesine giriş (LOI), iniş yeri seçimi, otomatik ya da elle motorlu iniş, uzay giysisiyle yüzey keşfi (EVA), numune toplama, bilim ekipmanı ve 11 modüllü bir üs. **Faz 4** aynı oyunu PC'ye taşır: klavye/fare ve gamepad için yeniden atanabilir kontroller, fare kilidi, PC'ye özel HUD (telemetri sütunu ve yörünge haritası), beş grafik ön ayarı (DÜŞÜK → SİNEMATİK) ve tek tek grafik seçenekleri, son işleme (bloom, ACES, SSAO, FXAA/SMAA), otomatik kalite, performans katmanı, ses karışımı, erişilebilirlik seçenekleri, hata ekranı ve Windows başlatıcısı. Oyun mantığı kopyalanmadı: PC desteği yalnızca girdi, arayüz, grafik profili ve başlatıcı katmanlarında.
 
+**Oyun bağlantısı (tarayıcıda tek tıkla oynanır):** https://16erkan26.github.io/lunar-beyond/
+
+### Son güncelleme (v0.5)
+
+- **Otomatik görev (OTO GÖREV):** Rampadan Ay yüzeyine kadar tüm yolculuğu otopilot yapar: gaz ayarı, geri sayım, kademe ayırma, Ay'a transfer ateşlemesi, rota düzeltmeleri, sistem testi, arıza onarımı, Ay yörüngesine giriş, iniş yeri seçimi (kolay yer) ve otomatik iniş. Başlangıçta ekranda **Otomatik Ay görevi** düğmesi çıkar; uçuşta sağ sütundaki **OTO GÖREV** düğmesi (PC'de **O**) aç/kapat yapar. Gaz, yunuslama, kademe, ateşleme gibi herhangi bir uçuş kontrolüne dokunduğunuz anda **kontrol size geçer**; düğmeye yeniden basınca otopilot o anki durumdan devam eder. İnişte **ELLE DEVRAL / OTOMATİK** ile iniş aracını istediğiniz an alıp geri verebilirsiniz.
+- **Tam 360° kamera:** Dış kamera artık roketin üstünden ve altından (motorların altından) serbestçe döner. Yalnızca rampadayken zeminin altına inmez. Kokpitte de etrafa tam dönülebilir; iniş kamerası araca alttan da bakabilir.
+- **Ay ve Dünya işaretleri:** Ay gerçek boyutunda çizildiği için uzaktan birkaç piksel kadardır; ekrandaki **AY** halkası ya da kenar oku onu ve uzaklığını gösterir (Dünya'nın arkasındaysa yazar). İşarete dokunun (PC'de **L**): kamera roketin arkasından Ay'a döner. Dünya'dan 25.000 km uzaklaşınca **DÜNYA** işareti de çıkar.
+- **Mini harita (telefon):** Gaz kolunun yanında Dünya–Ay haritası: Dünya'nın gündüz/gece yüzü, Ay ve yörüngesi, tahmini yörüngeniz ve gidiş yönünüz. Dokununca büyür; köşedeki düğme Dünya / Ay / otomatik merkez arasında geçer. PC'deki büyük harita da aynı çizimi kullanır.
+- **Grafik düzeltmeleri:** Dünya ve Ay ufku artık basamaklı değil (kamera ufkuna göre sıklaşan küre ağı). Boşluktaki motor alevi ekranı kaplayan turuncu bir buluta dönüşmüyor (vakumda ince ve sönük). Telefonda üstteki kutuların irtifa hücresine binmesi giderildi.
+
 - **Teknoloji:** Three.js (WebGL2) + TypeScript + Vite. Harici doku, model ya da ses dosyası yoktur. Görseller shader ve kodla, sesler Web Audio API ile üretilir. WebGPU yalnızca algılanır (Grafik menüsünde yazar); oyun kararlı WebGL2 yolunu kullanır.
 - **Platformlar:** iPhone Safari (yatay) ve PC tarayıcısı (Chrome / Edge önerilir). Aynı kayıt dosyası iki tarafta da açılır.
 - **Dil:** Varsayılan Türkçe; İngilizce isteğe bağlı (Ayarlar → Dil).
@@ -61,7 +71,7 @@ npm run preview    # dist/ klasörünü yerelde sunar: http://localhost:4173
 1. **Yeni Yolculuk** → hazırlık aşaması başlar: yakıt dolumu (tanklar simülasyonda gerçekten dolar), sistem kontrolleri, erişim kolunun geri çekilmesi.
 2. Gaz kolunu ayarlayın. Kaydırıcıdaki yeşil kesikli çizgi (**İ/A 1**), itkinin ağırlığa eşit olduğu gaz seviyesidir. Bunun altında kalırsanız roket kalkmaz.
 3. **GERİ SAYIMI BAŞLAT**: T-5'te su baskı sistemi açılır, T-3'te motorlar ateşlenir, T-0'da kelepçeler açılır. Roket **yalnızca itki ağırlığı aşarsa** yükselir. Aşmıyorsa copilot uyarır; gazı artırabilir ya da **İPTAL** edebilirsiniz.
-4. Uçuşta otopilot yerçekimi dönüşünü (gravity turn) uygular. ◀ ▶ düğmeleri manuel yunuslamaya geçirir, **OTO** otopilotu geri açar.
+4. Uçuşta otopilot yerçekimi dönüşünü (gravity turn) uygular. ◀ ▶ düğmeleri manuel yunuslamaya geçirir, **OTO** otopilotu geri açar. Tüm görevi otopilota bırakmak için **OTO GÖREV** (bkz. "Son güncelleme").
 5. Motor %100'de ısınır ve uzun yanmada hasar alır. Sıcaklık uyarısında gazı yaklaşık %90'a indirin.
 6. Kademe boşalınca alarm çalar ve **KADEME AYIR** düğmesi yanıp söner. Ayırma tamamen elle yapılır. Ayrılan kademe kendi balistik yörüngesinde düşer.
 7. Yörüngeye (perije ≥ 140 km) çıkınca otopilot motoru keser; **park yörüngesi** başlar ve güneş panelleri açılır.
@@ -105,7 +115,9 @@ Tüm klavye/fare ve gamepad atamaları **Ayarlar → Kontroller → Tuş atamala
 | Tam gaz / gazı kes | MAKS / KES | Z / X | D-pad ↑ / ↓ |
 | Yunuslama (yükseliş düzlemsel olduğu için tek eksen) | ◀ ▶ | W / S (ya da D / A, → / ←) | Sol çubuk |
 | Kademe ayır | KADEME AYIR | **Boşluk, 2 saniye içinde iki kez** (ilk basış uyarı gösterir) | **A'yı basılı tut** (~0,6 s, ilerleme gösterilir) |
-| Otopilot | OTO | P (ya da T) | B |
+| Otopilot (yükseliş / ateşleme yönelimi) | OTO | P (ya da T) | B |
+| Otomatik görev aç / kapat | OTO GÖREV (rampada: Otomatik Ay görevi) | O | — |
+| Kamerayı Ay'a çevir | AY işaretine dokun | L | — |
 | Geri sayım / iptal | Ekrandaki düğmeler | Enter / Backspace | X (yalnızca geri sayım) |
 | Ateşle / motoru kes | ATEŞLE / MOTORU KES | B / K | D-pad → |
 | Kamera değiştir | KAMERA | C (ya da V) | Y |
@@ -342,6 +354,13 @@ Profil, GPU adı, iOS olup olmadığı, çekirdek sayısı ve doku boyutu sını
 
 ## Bilinen eksikler
 
+**v0.5 güncellemesi**
+
+- **Otomatik görev kayda yazılmaz:** Oyunu kapatıp **Devam Et** ile açtığınızda otopilot kapalı başlar; **OTO GÖREV**'e yeniden basmanız yeterli (o anki durumdan devam eder). Otomatik görev her zaman kolay iniş yerini seçer.
+- **Telefonda ikinci üst kutu gizli:** 1000 px'ten dar ekranlarda "kademe · yunuslama" kutusu gösterilmiyor (yer açmak için). Kademe sayısı yakıt göstergesinde, otopilot durumu **OTO** düğmesinde görünür.
+- **Ay gerçek boyutunda:** Ay'a yaklaşana kadar küçük bir disk olarak görünür; bilerek büyütülmedi. Bulmak için AY işareti ve harita var.
+- **Gerçek iPhone'da denenmedi:** Bu güncellemenin görüntüleri iPhone 13 yatay ekran öykünmesiyle ve PC tarayıcısında (yazılım render) alındı.
+
 **Faz 4**
 
 - **Gerçek donanımda ölçülmedi:** RTX 4050 hedefi, 1440p/4K ölçekleme, ultrawide yerleşim, gamepad titreşimi ve Windows başlatıcısı yalnızca kod ve başsız (yazılım render) testlerle denendi. Başsız SwiftShader'da 1080p ULTRA 4–5 FPS gösteriyor; bu gerçek GPU performansını yansıtmaz.
@@ -353,7 +372,6 @@ Profil, GPU adı, iOS olup olmadığı, çekirdek sayısı ve doku boyutu sını
 - **Gamepad düğmeleri Xbox adlarıyla gösterilir** (A/B/X/Y). PlayStation kumandada konumlar aynıdır, adlar farklıdır. Eksenler (çubuk/tetik) yeniden atanamaz; yalnızca düğmeler.
 - **Hızlı kayıt tek yuva.** Çoklu kayıt yuvası ve kayıt listesi yok.
 - **Kısayol ipuçları cihaz değişince** alttaki şeritte hemen güncellenir; düğme üstü ipuçları HUD yeniden kurulunca (dil değişimi, sahne geçişi) güncellenir.
-- **Telefonda (önceden var):** 844 px genişlikte Ay yörüngesinde sol üstteki kademe kutusu irtifa hücresinin altına biraz giriyor (Faz 3'te de vardı; mobil yerleşime dokunmamak için bu fazda değiştirilmedi).
 - **Paket boyutu:** ~1,17 MB (gzip ~350 kB), kod bölme yok.
 
 

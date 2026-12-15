@@ -59,6 +59,8 @@ export class LunarController {
   private landingHud: LandingHud | null = null;
   private surfaceHud: SurfaceHud | null = null;
   readonly orbitButton: HTMLButtonElement;
+  /** Set by the game: whether the whole-mission autopilot is flying. */
+  autoMission: () => boolean = () => false;
   private manualThrottle = 0;
   private placing: { kind: ModuleKind; yaw: number; result: PlaceResult; x: number; z: number } | null = null;
   private outcomeTimer: number | null = null;
@@ -177,7 +179,10 @@ export class LunarController {
   onSimEvent(e: SimEvent): void {
     switch (e.type) {
       case 'loi.complete':
-        window.setTimeout(() => this.openSitePanel(), 3500);
+        // With the auto mission on, the autopilot picks the site itself.
+        window.setTimeout(() => {
+          if (!this.autoMission()) this.openSitePanel();
+        }, 3500);
         break;
       case 'descent.start':
         this.descentSave = null;
