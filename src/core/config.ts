@@ -43,6 +43,10 @@ export const CONFIG = Object.freeze({
     /** Health loss per second per °C above damage threshold. */
     damagePerDegreeSecond: 0.006 / 55,
     ignitionDuration: 1.2,
+    /** A failed engine can be restarted once it is below this temperature (°C). */
+    repairMaxTempC: 300,
+    /** Health a restarted engine comes back with. */
+    repairHealth: 0.4,
   },
   flight: {
     spaceAltitude: 100_000,
@@ -89,4 +93,4 @@ export function timeScaleFor(regime: TimeRegime): number {
   return 1;
 }
 
-export const BUILD_VERSION = '0.5.2';
+export const BUILD_VERSION = '0.5.3';

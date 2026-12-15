@@ -195,6 +195,7 @@ export function defaultControls(): ControlsData {
         missionAuto: ['KeyO'],
         lookMoon: ['KeyL'],
         timeWarp: ['Period', 'NumpadAdd'],
+        repairEngine: ['KeyR'],
       },
       interior: {
         ...COMMON,

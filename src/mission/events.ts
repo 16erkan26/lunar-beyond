@@ -25,6 +25,8 @@ export type SimEvent =
   | { type: 'stage.separated'; stage: number; debrisId: number }
   | { type: 'engine.tempWarning'; stage: number; temperature: number }
   | { type: 'engine.failed'; stage: number }
+  | { type: 'engine.repaired'; stage: number }
+  | { type: 'engine.repairTooHot'; stage: number; temperature: number }
   | { type: 'space.reached' }
   | { type: 'orbit.achieved'; apoapsisKm: number; periapsisKm: number }
   | { type: 'debris.impact'; debrisId: number }
@@ -75,6 +77,8 @@ export type SimCommand =
   | { type: 'cutoff' }
   | { type: 'systemsTest' }
   | { type: 'repairCoolant' }
+  /** Restarts a failed engine of the active stage once it has cooled. */
+  | { type: 'repairEngine' }
   // ---- Phase 3
   | { type: 'startDescent'; site: number; method: LandingMethod }
   | { type: 'landerInput'; throttle: number; pitch: number; roll: number; yaw: number }

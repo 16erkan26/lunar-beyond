@@ -1,6 +1,6 @@
 import type { SimCommand, SimEvent } from './events';
 import type { Simulation } from './simulation';
-import { LOI_REALTIME_LEAD, TLI_REALTIME_LEAD } from './voyage';
+import { LOI_REALTIME_LEAD, SAFE_BURN_THROTTLE, TLI_REALTIME_LEAD } from './voyage';
 
 /** Launch throttle: comfortably above lift-off, below the engine damage threshold. */
 const LAUNCH_THROTTLE = 0.92;
@@ -144,6 +144,15 @@ export class MissionAutopilot {
       return;
     }
     if (v.guidance !== 'program') send('guidance', { type: 'guidance', mode: 'program' });
+    // A failed engine is restarted as soon as it has cooled (repeats until it takes).
+    if (v.active && v.active.engine.status === 'failed') {
+      send('repairEngine', { type: 'repairEngine' });
+      return;
+    }
+    // Voyage burns run below the overheat line, even if the pilot left the throttle at full.
+    if (phase !== 'ascent' && burning && v.throttle > SAFE_BURN_THROTTLE + 0.01) {
+      send('throttle', { type: 'setThrottle', value: SAFE_BURN_THROTTLE });
+    }
 
     switch (phase) {
       case 'ascent':

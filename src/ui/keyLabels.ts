@@ -155,6 +155,9 @@ export function setHintSource(controls: Controls, device: () => ActiveDevice): v
 
 export function refreshHints(root: ParentNode = document): void {
   if (!hintSource) return;
+  root.querySelectorAll<HTMLElement>('kbd.btn-key[data-bind]').forEach((k) => {
+    k.textContent = shortcut(k.dataset.ctx as InputContext, k.dataset.bind as BindId);
+  });
   root.querySelectorAll<HTMLElement>('.kbd-hint[data-ctx]').forEach((e) => {
     e.textContent = hintText(hintSource!.controls, e.dataset.ctx as InputContext, hintSource!.device());
   });
@@ -164,4 +167,18 @@ export function refreshHints(root: ParentNode = document): void {
 export function shortcut(ctx: InputContext, id: BindId): string {
   if (!hintSource || hintSource.device() !== 'kbm') return '';
   return bindLabel(hintSource.controls, ctx, id, 'kbm');
+}
+
+/**
+ * Small key badge for an on-screen button (PC keyboard only; empty and hidden for touch
+ * and gamepad). `refreshHints` keeps it in step with rebinding and the active device.
+ */
+export function keyBadge<T extends HTMLElement>(button: T, ctx: InputContext, id: BindId): T {
+  const k = document.createElement('kbd');
+  k.className = 'btn-key';
+  k.dataset.ctx = ctx;
+  k.dataset.bind = id;
+  k.textContent = shortcut(ctx, id);
+  button.append(k);
+  return button;
 }

@@ -35,6 +35,15 @@ export function button(text: string, onPress: () => void, cls = ''): HTMLButtonE
 }
 
 export function setText(node: HTMLElement, text: string): void {
+  // Buttons may carry a key badge (<kbd class="btn-key">) after their label: keep it.
+  const badge = node.lastElementChild;
+  if (badge && badge.tagName === 'KBD' && badge.classList.contains('btn-key')) {
+    const first = node.firstChild;
+    if (first && first.nodeType === Node.TEXT_NODE) {
+      if (first.nodeValue !== text) first.nodeValue = text;
+    } else node.insertBefore(document.createTextNode(text), badge);
+    return;
+  }
   if (node.textContent !== text) node.textContent = text;
 }
 

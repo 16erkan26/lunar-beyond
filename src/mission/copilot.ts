@@ -99,7 +99,11 @@ export class Copilot {
           params: { temp: Math.round(e.temperature) },
         };
       case 'engine.failed':
-        return { key: 'copilot.engineFailed', priority: 2, id: `engineFailed.${e.stage}`, params: { stage: e.stage } };
+        return { key: 'copilot.engineFailed', priority: 2, cooldown: 5, params: { stage: e.stage } };
+      case 'engine.repaired':
+        return { key: 'copilot.engineRepaired', priority: 2, cooldown: 5 };
+      case 'engine.repairTooHot':
+        return { key: 'copilot.engineTooHot', priority: 1, cooldown: 4, params: { temp: Math.round(e.temperature) } };
       case 'space.reached':
         return { key: 'copilot.space', priority: 1 };
       case 'orbit.achieved':

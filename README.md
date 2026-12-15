@@ -4,7 +4,14 @@ Dünya'dan Ay'a yolculuk simülatörü. **Faz 1**'de oyuncu roketi rampada hazı
 
 **Oyun bağlantısı (tarayıcıda tek tıkla oynanır):** https://16erkan26.github.io/lunar-beyond/
 
-### Son güncelleme (v0.5.2)
+### Son güncelleme (v0.5.3)
+
+- **Motor arızasında takılma düzeltildi:** Ay'a transfer (TLI) ya da başka bir uzun ateşlemede gaz %100'de tutulursa motor aşırı ısınıp arızalanıyordu. Gaz açık kaldığı için ateşleme bitmiş sayılmıyor, ekrandaki ateşleme paneli kapanmıyordu ve görev ilerleyemiyordu. Artık motor arızalanınca gaz kendiliğinden kapanır, ateşleme yarıda kalmış sayılır ve panel yeniden pencere beklemeye döner.
+- **MOTORU ONAR (PC'de R):** Arızalı motor 300 °C'nin altına soğuyunca yeniden çalıştırılabilir; %40 sağlıkla döner, bir daha ısınırsa daha çabuk bozulur. Soğurken düğmede sıcaklık görünür. Otomatik görev arızayı kendisi onarır ve ateşlemeleri %90 gazla yapar. Önceden takılmış kayıtlar da bu düğmeyle kurtarılır.
+- **Isınma uyarısında hız 1×'e iner:** Elle uçarken motor sıcaklık uyarısı ya da arıza olursa zaman hızlandırma 1×'e döner, böylece 50×'te uyarı gözden kaçmaz.
+- **Düğmelerde tuş etiketleri (PC):** Klavye ve fare kullanırken ekrandaki düğmelerin üzerinde kısayol tuşu görünür: Ay yüzeyinde KULLAN **E**, İNŞA **B**, EKİPMAN **G**, ÜS **Tab**, KOŞ **Sol Shift**, ZIPLA **Boşluk**; uçuşta, gemi içinde ve inişte de aynı şekilde. Tuşlar Ayarlar → Kontroller'den değiştirilirse etiketler de değişir. Dokunmatik kullanımda etiketler gizlidir.
+
+### v0.5.2
 
 - **PC geniş pencere düzeltmesi:** Tarayıcı penceresi çok geniş ve kısa olduğunda (en/boy oranı 2,2'den büyük, örneğin geniş monitör ya da yer imleri çubuğu açık bir dizüstü) sağdaki telemetri ve yörünge haritası sütunu sola kayıp gaz çubuğunun üstüne biniyordu. Artık her zaman sağda kalır.
 
@@ -127,6 +134,7 @@ Tüm klavye/fare ve gamepad atamaları **Ayarlar → Kontroller → Tuş atamala
 | Otopilot (yükseliş / ateşleme yönelimi) | OTO | P (ya da T) | B |
 | Otomatik görev aç / kapat | OTO GÖREV (rampada: Otomatik Ay görevi) | O | — |
 | Zaman hızlandırma | HIZ düğmesi | . (nokta) / Numpad + | — |
+| Arızalı motoru onar | MOTORU ONAR | R | — |
 | Kamerayı Ay'a çevir | AY işaretine dokun | L | — |
 | Geri sayım / iptal | Ekrandaki düğmeler | Enter / Backspace | X (yalnızca geri sayım) |
 | Ateşle / motoru kes | ATEŞLE / MOTORU KES | B / K | D-pad → |

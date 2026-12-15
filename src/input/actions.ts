@@ -39,7 +39,9 @@ export type Action =
   /** External camera turns towards the Moon. */
   | 'lookMoon'
   /** Cycles the time acceleration (1× → 2× → 5× → 8× → 20× → 50×). */
-  | 'timeWarp';
+  | 'timeWarp'
+  /** Restarts a failed engine once it has cooled. */
+  | 'repairEngine';
 
 /**
  * Which control set is live. The same physical key can mean different things per

@@ -1061,7 +1061,9 @@ export class Game {
   private warpForEvent(e: SimEvent): void {
     if (this.warp === 1) return;
     const manualLanding = e.type === 'ap.handover' || (e.type === 'lander.control' && e.mode === 'manual');
-    if (manualLanding || e.type === 'lander.landed' || e.type === 'vehicle.destroyed' || e.type === 'lunar.escape') {
+    // An overheating engine needs the pilot's hands: at 50× a warning would be gone in a blink.
+    const engineTrouble = e.type === 'engine.failed' || (e.type === 'engine.tempWarning' && !this.missionAuto.enabled);
+    if (manualLanding || engineTrouble || e.type === 'lander.landed' || e.type === 'vehicle.destroyed' || e.type === 'lunar.escape') {
       this.setWarp(1);
     }
   }
@@ -1170,6 +1172,9 @@ export class Game {
           break;
         case 'burn':
           sim.command({ type: 'burn' });
+          break;
+        case 'repairEngine':
+          sim.command({ type: 'repairEngine' });
           break;
         case 'cutoff':
           sim.command({ type: 'cutoff' });

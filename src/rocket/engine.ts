@@ -36,6 +36,18 @@ export class EngineState {
     return true;
   }
 
+  /**
+   * Field restart of a failed engine once it has cooled: it comes back at reduced health,
+   * so a second overheat fails it sooner. Returns false while it is still too hot.
+   */
+  repair(): boolean {
+    if (this.status !== 'failed' || this.temperature > CONFIG.engine.repairMaxTempC) return false;
+    this.status = 'off';
+    this.level = 0;
+    this.health = Math.max(this.health, CONFIG.engine.repairHealth);
+    return true;
+  }
+
   shutdown(): void {
     if (this.isBurning) this.status = 'off';
   }

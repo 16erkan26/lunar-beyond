@@ -3,7 +3,7 @@ import type { InputManager } from '../input/inputManager';
 import { OBJECTIVES, type PlaceResult } from '../surface/baseSim';
 import { MODULE_ORDER, MODULES, type ModuleKind } from '../surface/modules';
 import { EQUIPMENT, type EquipmentKind, type SurfaceSim } from '../surface/surfaceSim';
-import { hintBar } from './keyLabels';
+import { hintBar, keyBadge } from './keyLabels';
 import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
 import { Joystick } from './interiorHud';
@@ -73,7 +73,8 @@ export class SurfaceHud {
     const joy = new Joystick(input);
     this.interactBtn = button('', () => input.trigger('interact'), 'interact-btn hidden');
     this.interactBtn.append(el('b', { text: t('eva.interact') }), this.interactLabel);
-    const lope = button(t('eva.lope'), () => undefined, 'lope');
+    keyBadge(this.interactBtn, 'eva', 'interact');
+    const lope = keyBadge(button(t('eva.lope'), () => undefined, 'lope'), 'eva', 'lope');
     const release = () => input.setTouchUp(0);
     lope.addEventListener('pointerdown', (e) => {
       capturePointer(lope, e.pointerId);
@@ -82,10 +83,10 @@ export class SurfaceHud {
     lope.addEventListener('pointerup', release);
     lope.addEventListener('pointercancel', release);
     lope.addEventListener('lostpointercapture', release);
-    this.confirmBtn = button(t('build.confirm'), () => cb.onConfirmBuild(), 'primary');
+    this.confirmBtn = keyBadge(button(t('build.confirm'), () => cb.onConfirmBuild(), 'primary'), 'eva', 'interact');
     this.placeBar.append(
       el('div', {}, [this.placeName, this.placeReason]),
-      el('div', { class: 'row' }, [button(t('build.rotate'), () => cb.onRotate()), button(t('build.cancel'), () => cb.onCancelBuild()), this.confirmBtn]),
+      el('div', { class: 'row' }, [keyBadge(button(t('build.rotate'), () => cb.onRotate()), 'eva', 'rotate'), keyBadge(button(t('build.cancel'), () => cb.onCancelBuild()), 'eva', 'cancel'), this.confirmBtn]),
     );
     for (let d = 0; d < 360; d += 15) {
       const label = d % 45 === 0 ? COMPASS[d / 45]! : '·';
@@ -124,11 +125,11 @@ export class SurfaceHud {
       el('div', { class: 'iactions' }, [
         this.interactBtn,
         el('div', { class: 'row' }, [
-          button(t('eva.build'), () => input.trigger('build')),
-          button(t('eva.equipment'), () => input.trigger('equipment')),
-          button(t('eva.status'), () => input.trigger('status')),
+          keyBadge(button(t('eva.build'), () => input.trigger('build')), 'eva', 'build'),
+          keyBadge(button(t('eva.equipment'), () => input.trigger('equipment')), 'eva', 'equipment'),
+          keyBadge(button(t('eva.status'), () => input.trigger('status')), 'eva', 'status'),
         ]),
-        el('div', { class: 'row' }, [lope, button(t('eva.jump'), () => input.trigger('jump'), 'jump')]),
+        el('div', { class: 'row' }, [lope, keyBadge(button(t('eva.jump'), () => input.trigger('jump'), 'jump'), 'eva', 'jump')]),
       ]),
       this.drawer,
       this.placeBar,

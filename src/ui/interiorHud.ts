@@ -4,7 +4,7 @@ import type { InteractCandidate } from '../interior/interiorSim';
 import type { MoveMode } from '../interior/player';
 import type { Telemetry } from '../mission/simulation';
 import type { VoyageTelemetry } from '../mission/voyage';
-import { hintBar } from './keyLabels';
+import { hintBar, keyBadge } from './keyLabels';
 import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
 import { activeAlerts, BurnWidget, voyageSummary } from './voyageUi';
@@ -92,9 +92,9 @@ export class InteriorHud {
     this.burn = new BurnWidget(input);
     this.interactBtn = button('', () => input.trigger('interact'), 'interact-btn');
     this.interactBtn.append(el('b', { text: t('control.interact') }), this.interactLabel);
-    this.dropBtn = button(t('control.drop'), () => input.trigger('drop'));
-    this.throwBtn = button(t('control.throw'), () => input.trigger('throw'));
-    this.standBtn = button(t('control.standUp'), () => input.trigger('interact'), 'primary stand-btn');
+    this.dropBtn = keyBadge(button(t('control.drop'), () => input.trigger('drop')), 'interior', 'drop');
+    this.throwBtn = keyBadge(button(t('control.throw'), () => input.trigger('throw')), 'interior', 'throw');
+    this.standBtn = keyBadge(button(t('control.standUp'), () => input.trigger('interact'), 'primary stand-btn'), 'interior', 'interact');
     const hold = (label: string, value: number) => {
       const b = button(label, () => undefined);
       const release = () => input.setTouchUp(0);
@@ -114,8 +114,8 @@ export class InteriorHud {
     this.root = el('div', { class: 'hud interior-hud' }, [
       el('div', { class: 'tl' }, [el('div', { class: 'box' }, [this.met, this.summary]), el('div', { class: 'box' }, [this.room, this.mode])]),
       el('div', { class: 'itr' }, [
-        button(t('control.nav'), () => input.trigger('nav'), 'small'),
-        button(t('control.exterior'), () => input.trigger('toggleInterior'), 'small'),
+        keyBadge(button(t('control.nav'), () => input.trigger('nav'), 'small'), 'interior', 'nav'),
+        keyBadge(button(t('control.exterior'), () => input.trigger('toggleInterior'), 'small'), 'interior', 'toggleInterior'),
       ]),
       pauseBtn,
       el('div', { class: 'crosshair' }),

@@ -317,6 +317,17 @@ export class Simulation {
         case 'repairCoolant':
           this.systems.repairCoolant((e) => this.emit(e));
           break;
+        case 'repairEngine': {
+          const st = v.active;
+          if (this.phase !== 'flight' || v.destroyed || !st || st.engine.status !== 'failed') break;
+          if (st.engine.repair()) {
+            // The restarted engine stays off until the pilot (or a burn) opens the throttle.
+            v.throttle = 0;
+            this.emit({ type: 'engine.repaired', stage: st.index + 1 });
+          }
+          else this.emit({ type: 'engine.repairTooHot', stage: st.index + 1, temperature: st.engine.temperature });
+          break;
+        }
         case 'startDescent':
           this.startDescent(c.site, c.method);
           break;
@@ -507,6 +518,9 @@ export class Simulation {
           this.flags.emptyStages.push(st.index);
           this.emit({ type: 'stage.empty', stage: st.index + 1 });
         } else if (e === 'failed') {
+          // A dead engine gives no thrust: closing the throttle lets a running burn end
+          // (TLI / LOI / correction fall back to waiting) instead of hanging open.
+          v.throttle = 0;
           this.emit({ type: 'engine.failed', stage: st.index + 1 });
         } else if (e === 'running') {
           this.emit({ type: 'engine.running', stage: st.index + 1 });

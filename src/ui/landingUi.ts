@@ -5,7 +5,7 @@ import type { LandingSite } from '../lunar/landingSites';
 import type { ApMode } from '../lunar/landingAutopilot';
 import type { LanderOutcome, LanderTelemetry } from '../lunar/landerSim';
 import type { LandingMethod } from '../mission/events';
-import { hintBar } from './keyLabels';
+import { hintBar, keyBadge } from './keyLabels';
 import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
 import { Joystick } from './interiorHud';
@@ -155,7 +155,7 @@ export class LandingHud {
     this.track.addEventListener('pointercancel', end);
     const throttle = el('div', { class: 'throttle' }, [
       this.track,
-      el('div', { class: 'row' }, [button(t('control.max'), () => input.trigger('throttleMax')), button(t('control.cut'), () => input.trigger('throttleCut'))]),
+      el('div', { class: 'row' }, [keyBadge(button(t('control.max'), () => input.trigger('throttleMax')), 'lander', 'throttleMax'), keyBadge(button(t('control.cut'), () => input.trigger('throttleCut')), 'lander', 'throttleCut')]),
     ]);
 
     // Vertical-speed tape (range −12..+12 m/s; bands below zero).
@@ -189,11 +189,11 @@ export class LandingHud {
       b.addEventListener('lostpointercapture', release);
       return b;
     };
-    this.gearBtn = button(t('land.gear'), () => input.trigger('gear'), 'gear-btn');
-    this.sasBtn = button(t('land.sas'), () => input.trigger('sas'), 'small');
-    this.ctrlBtn = button(t('land.takeover'), () => input.trigger('takeover'), 'primary ctrl-btn');
+    this.gearBtn = keyBadge(button(t('land.gear'), () => input.trigger('gear'), 'gear-btn'), 'lander', 'gear');
+    this.sasBtn = keyBadge(button(t('land.sas'), () => input.trigger('sas'), 'small'), 'lander', 'sas');
+    this.ctrlBtn = keyBadge(button(t('land.takeover'), () => input.trigger('takeover'), 'primary ctrl-btn'), 'lander', 'takeover');
     this.evaBtn = button(t('eva.start'), onEva, 'primary eva-btn hidden');
-    this.warpBtn = button(t('warp.label', { x: 1 }), () => input.trigger('timeWarp'), 'small');
+    this.warpBtn = keyBadge(button(t('warp.label', { x: 1 }), () => input.trigger('timeWarp'), 'small'), 'lander', 'timeWarp');
     this.flightControls = el('div', { class: 'lander-controls' }, [
       el('div', { class: 'row' }, [hold(t('land.yawLeft'), -1), hold(t('land.yawRight'), 1)]),
       el('div', { class: 'row' }, [this.sasBtn, this.gearBtn]),
@@ -215,8 +215,8 @@ export class LandingHud {
       el('div', { class: 'lander-top' }, [
         this.ctrlBtn,
         this.warpBtn,
-        button(t('control.camera'), () => input.trigger('toggleCamera'), 'small'),
-        button(t('control.interior'), () => input.trigger('toggleInterior'), 'small'),
+        keyBadge(button(t('control.camera'), () => input.trigger('toggleCamera'), 'small'), 'lander', 'toggleCamera'),
+        keyBadge(button(t('control.interior'), () => input.trigger('toggleInterior'), 'small'), 'lander', 'toggleInterior'),
       ]),
       this.evaBtn,
       hintBar('lander'),

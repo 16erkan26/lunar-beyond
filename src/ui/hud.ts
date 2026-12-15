@@ -6,7 +6,7 @@ import type { MissionAutoStep } from '../mission/missionAutopilot';
 import type { Telemetry } from '../mission/simulation';
 import type { VoyageTelemetry } from '../mission/voyage';
 import type { CameraMode } from '../render/camera/cameraRig';
-import { bindName, hintBar, shortcut } from './keyLabels';
+import { bindName, hintBar, keyBadge, shortcut } from './keyLabels';
 import { tip } from './tooltip';
 import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
@@ -85,6 +85,7 @@ export class Hud {
   private readonly checklist = el('div', { class: 'box checklist' });
   private readonly goBtn: HTMLButtonElement;
   private readonly abortBtn: HTMLButtonElement;
+  private readonly repairBtn: HTMLButtonElement;
   private readonly twrHint = el('div', { class: 'twr-hint' });
   private readonly fpsEl = el('div', { class: 'fps num' });
   private readonly hudEl: HTMLElement;
@@ -130,14 +131,14 @@ export class Hud {
     const throttle = el('div', { class: 'throttle' }, [
       this.track,
       el('div', { class: 'row' }, [
-        button(t('control.max'), () => this.input.trigger('throttleMax')),
-        button(t('control.cut'), () => this.input.trigger('throttleCut')),
+        keyBadge(button(t('control.max'), () => this.input.trigger('throttleMax')), 'flight', 'throttleMax'),
+        keyBadge(button(t('control.cut'), () => this.input.trigger('throttleCut')), 'flight', 'throttleCut'),
       ]),
     ]);
 
     // Right-hand controls.
-    this.stageBtn = button(t('control.stage'), () => this.input.trigger('stage'), 'stage');
-    this.camBtn = button(t('control.camera'), () => this.input.trigger('toggleCamera'), 'cam');
+    this.stageBtn = keyBadge(button(t('control.stage'), () => this.input.trigger('stage'), 'stage'), 'flight', 'stage');
+    this.camBtn = keyBadge(button(t('control.camera'), () => this.input.trigger('toggleCamera'), 'cam'), 'flight', 'toggleCamera');
     const hold = (label: string, value: number) => {
       const b = button(label, () => undefined);
       const release = () => this.input.setTouchPitch(0);
@@ -150,16 +151,16 @@ export class Hud {
       b.addEventListener('lostpointercapture', release);
       return b;
     };
-    this.autoBtn = button(t('control.auto'), () => this.input.trigger('guidanceAuto'), 'auto');
+    this.autoBtn = keyBadge(button(t('control.auto'), () => this.input.trigger('guidanceAuto'), 'auto'), 'flight', 'guidanceAuto');
     this.pitchRow = el('div', { class: 'pitch' }, [hold('◀', -1), this.autoBtn, hold('▶', 1)]);
     const extra = el('div', { class: 'row extra' }, [
-      button(t('control.nav'), () => this.input.trigger('nav'), 'small'),
-      button(t('control.interior'), () => this.input.trigger('toggleInterior'), 'small'),
+      keyBadge(button(t('control.nav'), () => this.input.trigger('nav'), 'small'), 'flight', 'nav'),
+      keyBadge(button(t('control.interior'), () => this.input.trigger('toggleInterior'), 'small'), 'flight', 'toggleInterior'),
     ]);
-    this.missionBtn = button(t('control.missionAuto'), () => this.input.trigger('missionAuto'), 'small mission-btn');
+    this.missionBtn = keyBadge(button(t('control.missionAuto'), () => this.input.trigger('missionAuto'), 'small mission-btn'), 'flight', 'missionAuto');
     const controls = el('div', { class: 'controls' }, [this.missionBtn, extra, this.pitchRow, this.camBtn, this.stageBtn]);
     tip(this.missionBtn, bindName('missionAuto'), shortcut('flight', 'missionAuto'));
-    this.warpBtn = button(t('warp.label', { x: 1 }), () => this.input.trigger('timeWarp'), 'small warp-btn');
+    this.warpBtn = keyBadge(button(t('warp.label', { x: 1 }), () => this.input.trigger('timeWarp'), 'small warp-btn'), 'flight', 'timeWarp');
     tip(this.warpBtn, t('warp.tip'), shortcut('flight', 'timeWarp'));
     // PC: hover tooltips with the current keyboard shortcut (mouse only; touch never sees them).
     tip(this.stageBtn, t('hint.stageTip'), shortcut('flight', 'stage'));
@@ -171,10 +172,12 @@ export class Hud {
     this.burn = new BurnWidget(this.input);
 
     // Context area.
-    this.goBtn = button(t('control.startCountdown'), () => this.input.trigger('startCountdown'), 'primary go');
-    this.abortBtn = button(t('control.abort'), () => this.input.trigger('abort'), 'danger');
-    this.autoGoBtn = button(t('control.missionAutoGo'), () => this.input.trigger('missionAuto'), 'auto-go');
-    this.context.append(this.countdown, this.checklist, this.goBtn, this.autoGoBtn, this.twrHint, this.abortBtn, this.burn.root);
+    this.goBtn = keyBadge(button(t('control.startCountdown'), () => this.input.trigger('startCountdown'), 'primary go'), 'flight', 'startCountdown');
+    this.abortBtn = keyBadge(button(t('control.abort'), () => this.input.trigger('abort'), 'danger'), 'flight', 'abort');
+    this.autoGoBtn = keyBadge(button(t('control.missionAutoGo'), () => this.input.trigger('missionAuto'), 'auto-go'), 'flight', 'missionAuto');
+    this.repairBtn = keyBadge(button(t('control.repairEngine'), () => this.input.trigger('repairEngine'), 'danger repair-btn hidden'), 'flight', 'repairEngine');
+    tip(this.repairBtn, t('control.repairEngineTip'), shortcut('flight', 'repairEngine'));
+    this.context.append(this.countdown, this.checklist, this.goBtn, this.autoGoBtn, this.twrHint, this.abortBtn, this.repairBtn, this.burn.root);
 
     const pauseBtn = button('II', onPause, 'pause-btn');
     tip(pauseBtn, t('control.pause'), 'Esc');
@@ -335,6 +338,13 @@ export class Hud {
     setText(this.missionBtn, t(auto !== 'off' ? 'control.missionAutoOn' : 'control.missionAuto'));
 
     toggleClass(this.abortBtn, 'hidden', !(phase === 'countdown' || phase === 'released'));
+    const failed = inFlight && tel.engineStatus === 'failed';
+    toggleClass(this.repairBtn, 'hidden', !failed);
+    if (failed) {
+      const hot = tel.engineTemp > CONFIG.engine.repairMaxTempC;
+      this.repairBtn.disabled = hot;
+      setText(this.repairBtn, hot ? t('control.repairEngineCooling', { temp: formatNumber(tel.engineTemp, 0) }) : t('control.repairEngine'));
+    }
     const showHint = phase === 'ready' || phase === 'countdown' || phase === 'released';
     toggleClass(this.twrHint, 'hidden', !showHint);
     if (showHint) {

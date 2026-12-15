@@ -2202,3 +2202,54 @@ body.desktop:not(.touch) .hud .warp-btn {
   width: 104px;
   min-height: 44px;
 }
+
+/* ===================================================================== Key badges on buttons (PC) */
+kbd.btn-key {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  min-width: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font: 600 10px/1.45 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+  background: rgba(0, 0, 0, 0.28);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+kbd.btn-key:empty,
+body.input-touch kbd.btn-key {
+  display: none;
+}
+/* Round / narrow buttons: the badge sits on its own line under the label. */
+.controls .stage kbd.btn-key,
+.controls .pitch kbd.btn-key,
+.throttle kbd.btn-key,
+.interact-btn kbd.btn-key {
+  display: block;
+  width: max-content;
+  margin: 3px auto 0;
+}
+.controls .stage kbd.btn-key:empty,
+.controls .pitch kbd.btn-key:empty,
+.throttle kbd.btn-key:empty,
+.interact-btn kbd.btn-key:empty,
+body.input-touch .controls kbd.btn-key,
+body.input-touch .throttle kbd.btn-key,
+body.input-touch .interact-btn kbd.btn-key {
+  display: none;
+}
+
+/* Engine restart after an overheat failure. */
+.hud .repair-btn {
+  min-width: 220px;
+  min-height: 48px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.hud .repair-btn:disabled {
+  opacity: 0.75;
+}

@@ -3,6 +3,7 @@ import type { InputManager } from '../input/inputManager';
 import type { Telemetry } from '../mission/simulation';
 import type { VoyageTelemetry } from '../mission/voyage';
 import { button, el, setText, toggleClass } from './dom';
+import { keyBadge } from './keyLabels';
 import { formatDistance, formatDuration, formatMass, formatMet, formatSpeed } from './format';
 
 const DEG = 180 / Math.PI;
@@ -25,8 +26,8 @@ export class BurnWidget {
   private readonly cutBtn: HTMLButtonElement;
 
   constructor(input: InputManager) {
-    this.fireBtn = button(t('control.burn'), () => input.trigger('burn'), 'primary bw-fire');
-    this.cutBtn = button(t('control.cutoff'), () => input.trigger('cutoff'), 'danger bw-cut');
+    this.fireBtn = keyBadge(button(t('control.burn'), () => input.trigger('burn'), 'primary bw-fire'), 'flight', 'burn');
+    this.cutBtn = keyBadge(button(t('control.cutoff'), () => input.trigger('cutoff'), 'danger bw-cut'), 'flight', 'cutoff');
     const dial = el('div', { class: 'bw-dial' }, [el('b', { class: 'target' }), this.needle]);
     this.root = el('div', { class: 'box burn-widget hidden' }, [
       this.title,
@@ -75,7 +76,7 @@ export class BurnWidget {
     setText(this.cost, formatMass(b.propellantCost));
     const frac = b.kind === 'tli' ? v.tliProgress : b.total > 0 ? 1 - b.remaining / b.total : 0;
     this.progress.style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
-    toggleClass(this.fireBtn, 'hidden', burning || armed);
+    toggleClass(this.fireBtn, 'hidden', burning || armed || tel.engineStatus === 'failed');
     toggleClass(this.cutBtn, 'hidden', !burning && !armed);
   }
 }
