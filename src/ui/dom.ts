@@ -1,0 +1,43 @@
+type Child = Node | string | null | undefined | false;
+
+export interface ElOptions {
+  class?: string;
+  text?: string;
+  attrs?: Record<string, string>;
+  on?: Partial<Record<keyof HTMLElementEventMap, (e: Event) => void>>;
+}
+
+/** Tiny DOM builder. */
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  opts: ElOptions = {},
+  children: Child[] = [],
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (opts.class) e.className = opts.class;
+  if (opts.text !== undefined) e.textContent = opts.text;
+  if (opts.attrs) for (const [k, v] of Object.entries(opts.attrs)) e.setAttribute(k, v);
+  if (opts.on) {
+    for (const [k, fn] of Object.entries(opts.on)) if (fn) e.addEventListener(k, fn as EventListener);
+  }
+  for (const c of children) if (c) e.append(c);
+  return e;
+}
+
+/** Button that reacts on pointer-up (fast on touch, no 300 ms delay, no ghost clicks). */
+export function button(text: string, onPress: () => void, cls = ''): HTMLButtonElement {
+  const b = el('button', { class: `interactive ${cls}`.trim(), text, attrs: { type: 'button' } });
+  b.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!b.disabled) onPress();
+  });
+  return b;
+}
+
+export function setText(node: HTMLElement, text: string): void {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+export function toggleClass(node: HTMLElement, cls: string, on: boolean): void {
+  if (node.classList.contains(cls) !== on) node.classList.toggle(cls, on);
+}
