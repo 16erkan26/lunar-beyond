@@ -86,14 +86,40 @@ export function showFatalError(err: unknown, where = 'runtime'): void {
 }
 
 /** Installs global handlers (uncaught errors and unhandled promise rejections). */
+/**
+ * Browser input / media refusals (pointer capture or pointer lock refused, audio play
+ * interrupted…) come from a single event handler and leave the game running: they are
+ * logged, never shown as a fatal error.
+ */
+const BENIGN_DOM_ERRORS = new Set(['InvalidStateError', 'NotFoundError', 'NotAllowedError', 'AbortError', 'SecurityError', 'WrongDocumentError']);
+
+export function isBenignError(err: unknown): boolean {
+  const name = (err as { name?: unknown } | null)?.name;
+  if (typeof name === 'string' && BENIGN_DOM_ERRORS.has(name)) return true;
+  const msg = String((err as { message?: unknown } | null)?.message ?? err ?? '');
+  return /setPointerCapture|releasePointerCapture|requestPointerLock|pointer lock|ResizeObserver loop/i.test(msg);
+}
+
 export function installErrorHandlers(d: ErrorScreenDeps): void {
   deps = d;
   window.addEventListener('error', (e) => {
     // Resource load errors (img/script) have no `error`; ignore those.
     if (!e.error && !e.message) return;
-    showFatalError(e.error ?? e.message, 'window.onerror');
+    const err = e.error ?? e.message;
+    if (isBenignError(err)) {
+      console.warn('[ignored]', err);
+      return;
+    }
+    showFatalError(err, 'window.onerror');
   });
-  window.addEventListener('unhandledrejection', (e) => showFatalError(e.reason, 'unhandledrejection'));
+  window.addEventListener('unhandledrejection', (e) => {
+    if (isBenignError(e.reason)) {
+      console.warn('[ignored]', e.reason);
+      e.preventDefault();
+      return;
+    }
+    showFatalError(e.reason, 'unhandledrejection');
+  });
 }
 
 /** True once per reload that was requested with "continue from last autosave". */

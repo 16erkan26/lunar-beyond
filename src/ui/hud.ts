@@ -8,7 +8,7 @@ import type { VoyageTelemetry } from '../mission/voyage';
 import type { CameraMode } from '../render/camera/cameraRig';
 import { bindName, hintBar, shortcut } from './keyLabels';
 import { tip } from './tooltip';
-import { button, el, setText, toggleClass } from './dom';
+import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
 import { activeAlerts, BurnWidget, voyageSummary } from './voyageUi';
 
@@ -23,6 +23,8 @@ export interface HudContext {
   burnArmed?: boolean;
   /** Whole-mission autopilot state ('off' when the player flies). */
   missionAuto?: MissionAutoStep;
+  /** Player time acceleration (1 = normal). */
+  warp?: number;
 }
 
 /** Mission clock; past 24 h it includes days (game time, never real time). */
@@ -91,6 +93,7 @@ export class Hud {
   private readonly alerts = el('div', { class: 'ialerts' });
   private readonly missionBtn: HTMLButtonElement;
   private readonly autoGoBtn: HTMLButtonElement;
+  private readonly warpBtn: HTMLButtonElement;
 
   constructor(
     private readonly input: InputManager,
@@ -113,7 +116,7 @@ export class Hud {
     let dragging = -1;
     this.track.addEventListener('pointerdown', (e) => {
       dragging = e.pointerId;
-      this.track.setPointerCapture(e.pointerId);
+      capturePointer(this.track, e.pointerId);
       setFromPointer(e);
     });
     this.track.addEventListener('pointermove', (e) => {
@@ -139,7 +142,7 @@ export class Hud {
       const b = button(label, () => undefined);
       const release = () => this.input.setTouchPitch(0);
       b.addEventListener('pointerdown', (e) => {
-        b.setPointerCapture(e.pointerId);
+        capturePointer(b, e.pointerId);
         this.input.setTouchPitch(value);
       });
       b.addEventListener('pointerup', release);
@@ -156,6 +159,8 @@ export class Hud {
     this.missionBtn = button(t('control.missionAuto'), () => this.input.trigger('missionAuto'), 'small mission-btn');
     const controls = el('div', { class: 'controls' }, [this.missionBtn, extra, this.pitchRow, this.camBtn, this.stageBtn]);
     tip(this.missionBtn, bindName('missionAuto'), shortcut('flight', 'missionAuto'));
+    this.warpBtn = button(t('warp.label', { x: 1 }), () => this.input.trigger('timeWarp'), 'small warp-btn');
+    tip(this.warpBtn, t('warp.tip'), shortcut('flight', 'timeWarp'));
     // PC: hover tooltips with the current keyboard shortcut (mouse only; touch never sees them).
     tip(this.stageBtn, t('hint.stageTip'), shortcut('flight', 'stage'));
     tip(this.camBtn, bindName('toggleCamera'), shortcut('flight', 'toggleCamera'));
@@ -197,6 +202,7 @@ export class Hud {
         el('div', { class: 'box' }, [el('div', { class: 'label', text: t('hud.fuel') }), this.fuel]),
       ]),
       throttle,
+      this.warpBtn,
       controls,
       this.context,
       this.alerts,
@@ -320,6 +326,9 @@ export class Hud {
     toggleClass(this.checklist, 'hidden', phase !== 'prep');
     if (phase === 'prep') this.renderChecklist(tel);
     toggleClass(this.goBtn, 'hidden', phase !== 'ready');
+    const warp = ctx.warp ?? 1;
+    setText(this.warpBtn, t('warp.label', { x: warp }));
+    toggleClass(this.warpBtn, 'selected', warp > 1);
     const auto = ctx.missionAuto ?? 'off';
     toggleClass(this.autoGoBtn, 'hidden', !(phase === 'ready' || phase === 'prep') || auto !== 'off');
     toggleClass(this.missionBtn, 'selected', auto !== 'off');

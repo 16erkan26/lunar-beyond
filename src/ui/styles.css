@@ -2165,3 +2165,35 @@ body.desktop .perf-overlay {
 body.desktop:not(.touch) .hud .bottom {
   bottom: calc(var(--sab) + 38px);
 }
+
+/* Time acceleration button: under the mini map (phones), under the throttle top on PC. */
+.hud .warp-btn {
+  position: absolute;
+  left: calc(var(--sal) + var(--pad) + 72px);
+  top: calc(var(--sat) + 182px);
+  width: 112px;
+  min-height: 34px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.hud .warp-btn.selected,
+.landing-hud button.selected {
+  background: rgba(255, 181, 71, 0.28);
+  border-color: var(--accent-2);
+}
+@media (max-height: 420px) {
+  .hud .warp-btn {
+    left: calc(var(--sal) + var(--pad) + 64px);
+    top: calc(var(--sat) + 158px);
+    width: 96px;
+    min-height: 30px;
+  }
+}
+body.desktop:not(.touch) .hud .warp-btn {
+  top: calc(var(--sat) + var(--pad));
+  left: auto;
+  right: calc(var(--sar) + var(--pad) + 52px);
+  width: 104px;
+  min-height: 44px;
+}

@@ -6,7 +6,7 @@ import type { ApMode } from '../lunar/landingAutopilot';
 import type { LanderOutcome, LanderTelemetry } from '../lunar/landerSim';
 import type { LandingMethod } from '../mission/events';
 import { hintBar } from './keyLabels';
-import { button, el, setText, toggleClass } from './dom';
+import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
 import { Joystick } from './interiorHud';
 
@@ -77,6 +77,8 @@ export interface LandingHudState {
   met: number;
   apMode: ApMode | null;
   timeScale: number;
+  /** Player time acceleration (1 = normal). */
+  warp: number;
   manualThrottle: number;
   dust: number;
   canEva: boolean;
@@ -118,6 +120,7 @@ export class LandingHud {
   private readonly gearBtn: HTMLButtonElement;
   private readonly sasBtn: HTMLButtonElement;
   private readonly ctrlBtn: HTMLButtonElement;
+  private readonly warpBtn: HTMLButtonElement;
   private readonly evaBtn: HTMLButtonElement;
   private readonly flightControls: HTMLElement;
   private readonly veil = el('div', { class: 'dust-veil' });
@@ -139,7 +142,7 @@ export class LandingHud {
     let dragging = -1;
     this.track.addEventListener('pointerdown', (e) => {
       dragging = e.pointerId;
-      this.track.setPointerCapture(e.pointerId);
+      capturePointer(this.track, e.pointerId);
       setFromPointer(e);
     });
     this.track.addEventListener('pointermove', (e) => {
@@ -178,7 +181,7 @@ export class LandingHud {
       const b = button(label, () => undefined, 'yaw');
       const release = () => input.setTouchUp(0);
       b.addEventListener('pointerdown', (e) => {
-        b.setPointerCapture(e.pointerId);
+        capturePointer(b, e.pointerId);
         input.setTouchUp(value);
       });
       b.addEventListener('pointerup', release);
@@ -190,6 +193,7 @@ export class LandingHud {
     this.sasBtn = button(t('land.sas'), () => input.trigger('sas'), 'small');
     this.ctrlBtn = button(t('land.takeover'), () => input.trigger('takeover'), 'primary ctrl-btn');
     this.evaBtn = button(t('eva.start'), onEva, 'primary eva-btn hidden');
+    this.warpBtn = button(t('warp.label', { x: 1 }), () => input.trigger('timeWarp'), 'small');
     this.flightControls = el('div', { class: 'lander-controls' }, [
       el('div', { class: 'row' }, [hold(t('land.yawLeft'), -1), hold(t('land.yawRight'), 1)]),
       el('div', { class: 'row' }, [this.sasBtn, this.gearBtn]),
@@ -210,6 +214,7 @@ export class LandingHud {
       this.flightControls,
       el('div', { class: 'lander-top' }, [
         this.ctrlBtn,
+        this.warpBtn,
         button(t('control.camera'), () => input.trigger('toggleCamera'), 'small'),
         button(t('control.interior'), () => input.trigger('toggleInterior'), 'small'),
       ]),
@@ -223,6 +228,9 @@ export class LandingHud {
     const tel = s.tel;
     setText(this.met, `T+${formatMet(s.met)}`);
     const flying = tel.phase === 'flight';
+    setText(this.warpBtn, t('warp.label', { x: s.warp }));
+    toggleClass(this.warpBtn, 'selected', s.warp > 1);
+    toggleClass(this.warpBtn, 'hidden', !flying);
     const phaseKey: TranslationKey =
       tel.phase === 'flight'
         ? s.apMode && tel.control === 'auto'

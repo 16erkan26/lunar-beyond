@@ -63,6 +63,9 @@ type View = 'exterior' | 'interior';
 const KM = 1 / 1000;
 
 /** Flight inputs that hand control back from the auto mission to the player. */
+/** Player time acceleration levels (fixed steps per real second × level). */
+export const WARP_LEVELS = [1, 2, 5, 8, 20, 50] as const;
+
 const TAKEOVER_ACTIONS = new Set<string>(['throttleMax', 'throttleCut', 'stage', 'abort', 'burn', 'cutoff']);
 
 /**
@@ -118,6 +121,8 @@ export class Game {
   /** "Otomatik görev": whole-mission autopilot (off until the player engages it). */
   private missionAuto = new MissionAutopilot();
   private lastAutoStep: MissionAutoStep = 'off';
+  /** Player time acceleration (WARP_LEVELS); back to 1× for every new flight. */
+  private warp = 1;
   private interior: InteriorSim | null = null;
   private interiorScene: InteriorScene | null = null;
   private interiorHud: InteriorHud | null = null;
@@ -659,6 +664,8 @@ export class Game {
     this.lunar = this.createLunar(sim, copilot, surface);
     this.missionAuto = new MissionAutopilot();
     this.lunar.autoMission = () => this.missionAuto.enabled;
+    this.lunar.warp = () => this.warp;
+    this.warp = 1;
     this.applyEnvironment();
     this.mode = 'flight';
     this.view = 'exterior';
@@ -899,6 +906,7 @@ export class Game {
     this.audio.onEvent(e);
     this.rumbleFor(e);
     this.missionAuto.onEvent(e);
+    this.warpForEvent(e);
     this.say(this.copilot!.handle(e));
     if (e.type === 'engine.ignition' && e.onPad && sim.padTwrAt(sim.vehicle.throttle) < 1) {
       this.say(this.copilot!.lowThrottleWarning());
@@ -1036,6 +1044,28 @@ export class Game {
     this.toast.show(t('mauto.on'), 6500);
   }
 
+  /** HIZ button / "." key: next time acceleration level. */
+  private cycleWarp(): void {
+    const i = WARP_LEVELS.indexOf(this.warp as (typeof WARP_LEVELS)[number]);
+    this.setWarp(WARP_LEVELS[(i + 1) % WARP_LEVELS.length]!);
+  }
+
+  private setWarp(w: number): void {
+    if (w === this.warp) return;
+    this.warp = w;
+    this.audio.click();
+    this.toast.show(t(w > 1 ? 'warp.toast' : 'warp.normal', { x: w }), 2200);
+  }
+
+  /** Moments the player must see at normal speed: time acceleration drops back to 1×. */
+  private warpForEvent(e: SimEvent): void {
+    if (this.warp === 1) return;
+    const manualLanding = e.type === 'ap.handover' || (e.type === 'lander.control' && e.mode === 'manual');
+    if (manualLanding || e.type === 'lander.landed' || e.type === 'vehicle.destroyed' || e.type === 'lunar.escape') {
+      this.setWarp(1);
+    }
+  }
+
   /** The player touched a flight control: the auto mission hands over. */
   private missionTakeover(): void {
     if (!this.missionAuto.enabled) return;
@@ -1099,6 +1129,10 @@ export class Game {
       if (this.paused) continue;
       if (a === 'missionAuto') {
         this.toggleMissionAuto();
+        continue;
+      }
+      if (a === 'timeWarp') {
+        this.cycleWarp();
         continue;
       }
       if (lunarView && this.lunar!.action(a)) continue;
@@ -1293,7 +1327,7 @@ export class Game {
       }
       // Fixed real-time steps; each advances the simulation by fixedDt × the regime's time
       // scale (1, or the fixed translunar compression during the coast).
-      this.clock.advance(sim, dt);
+      this.clock.advance(sim, dt, this.warp);
       for (const e of sim.drainEvents()) this.events.emit(e);
       // The interior always runs in real time (people move at human speed).
       this.interior.update(dt, this.view === 'interior' ? this.interiorMove : { x: 0, y: 0, up: 0 }, this.interiorGravity());
@@ -1374,6 +1408,7 @@ export class Game {
           voyage,
           burnArmed: sim.voyage.burnArmed,
           missionAuto: this.missionAuto.step(sim),
+          warp: this.warp,
         });
       }
     }

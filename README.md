@@ -4,7 +4,12 @@ Dünya'dan Ay'a yolculuk simülatörü. **Faz 1**'de oyuncu roketi rampada hazı
 
 **Oyun bağlantısı (tarayıcıda tek tıkla oynanır):** https://16erkan26.github.io/lunar-beyond/
 
-### Son güncelleme (v0.5)
+### Son güncelleme (v0.5.1)
+
+- **PC çökmesi düzeltildi:** Bazı Chrome/Edge sürümlerinde fareyle tıklarken çıkan `InvalidStateError: setPointerCapture` hata ekranı artık çıkmaz. İşaretçi yakalama yalnızca kolaylık amaçlıdır; tarayıcı reddederse oyun sessizce devam eder. Bu tür zararsız tarayıcı hataları artık oyunu durdurmaz.
+- **Zaman hızlandırma (HIZ düğmesi, PC'de `.` nokta ya da Numpad +):** 1× → 2× → 5× → 8× → 20× → 50×. Hızlandırma fizik adımını büyütmez, aynı küçük adımdan saniyede daha çok atar; bu yüzden yörünge hesabı 1× ile aynı doğrulukta kalır. Otomatik görevin ölçülen gerçek süresi: 1×'te yaklaşık 55 dakika, 8×'te yaklaşık 7 dakika, 50×'te yaklaşık 1 dakika. Elle inişe geçtiğinizde, araç indiğinde ya da kaybolduğunda hız kendiliğinden 1×'e döner. Zayıf cihazlarda yüksek hızlar kare hızını düşürebilir.
+
+### v0.5
 
 - **Otomatik görev (OTO GÖREV):** Rampadan Ay yüzeyine kadar tüm yolculuğu otopilot yapar: gaz ayarı, geri sayım, kademe ayırma, Ay'a transfer ateşlemesi, rota düzeltmeleri, sistem testi, arıza onarımı, Ay yörüngesine giriş, iniş yeri seçimi (kolay yer) ve otomatik iniş. Başlangıçta ekranda **Otomatik Ay görevi** düğmesi çıkar; uçuşta sağ sütundaki **OTO GÖREV** düğmesi (PC'de **O**) aç/kapat yapar. Gaz, yunuslama, kademe, ateşleme gibi herhangi bir uçuş kontrolüne dokunduğunuz anda **kontrol size geçer**; düğmeye yeniden basınca otopilot o anki durumdan devam eder. İnişte **ELLE DEVRAL / OTOMATİK** ile iniş aracını istediğiniz an alıp geri verebilirsiniz.
 - **Tam 360° kamera:** Dış kamera artık roketin üstünden ve altından (motorların altından) serbestçe döner. Yalnızca rampadayken zeminin altına inmez. Kokpitte de etrafa tam dönülebilir; iniş kamerası araca alttan da bakabilir.
@@ -117,6 +122,7 @@ Tüm klavye/fare ve gamepad atamaları **Ayarlar → Kontroller → Tuş atamala
 | Kademe ayır | KADEME AYIR | **Boşluk, 2 saniye içinde iki kez** (ilk basış uyarı gösterir) | **A'yı basılı tut** (~0,6 s, ilerleme gösterilir) |
 | Otopilot (yükseliş / ateşleme yönelimi) | OTO | P (ya da T) | B |
 | Otomatik görev aç / kapat | OTO GÖREV (rampada: Otomatik Ay görevi) | O | — |
+| Zaman hızlandırma | HIZ düğmesi | . (nokta) / Numpad + | — |
 | Kamerayı Ay'a çevir | AY işaretine dokun | L | — |
 | Geri sayım / iptal | Ekrandaki düğmeler | Enter / Backspace | X (yalnızca geri sayım) |
 | Ateşle / motoru kes | ATEŞLE / MOTORU KES | B / K | D-pad → |

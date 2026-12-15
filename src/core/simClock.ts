@@ -18,19 +18,25 @@ export class SimClock {
   /** Simulated seconds advanced by the last call. */
   lastSimAdvance = 0;
 
-  advance(sim: Steppable, realDt: number): number {
+  /**
+   * @param warp player-chosen time acceleration (1 = normal). It multiplies the number of
+   *   fixed steps, never their length, so physics and guidance stay exactly as accurate.
+   */
+  advance(sim: Steppable, realDt: number, warp = 1): number {
     const fixed = CONFIG.sim.fixedDt;
-    this.acc += realDt;
+    const w = Math.max(1, warp);
+    const maxSteps = CONFIG.sim.maxStepsPerFrame * w;
+    this.acc += realDt * w;
     let steps = 0;
     this.lastSimAdvance = 0;
-    while (this.acc >= fixed && steps < CONFIG.sim.maxStepsPerFrame) {
+    while (this.acc >= fixed && steps < maxSteps) {
       const dt = fixed * timeScaleFor(sim.timeRegime());
       sim.step(dt);
       this.lastSimAdvance += dt;
       this.acc -= fixed;
       steps++;
     }
-    if (steps >= CONFIG.sim.maxStepsPerFrame) this.acc = 0;
+    if (steps >= maxSteps) this.acc = 0;
     return steps;
   }
 

@@ -857,5 +857,10 @@ export const en: Dictionary = {
   'minimap.mode.auto': 'AUTO',
   'minimap.mode.earth': 'EARTH',
   'marker.behindEarth': 'behind the Earth',
+  'warp.label': 'SPEED {x}×',
+  'warp.tip': 'Time acceleration: 1× → 2× → 5× → 8× → 20× → 50×',
+  'warp.toast': 'Time runs {x}× faster',
+  'warp.normal': 'Time at normal speed',
+  'bind.timeWarp': 'Time acceleration',
   'minimap.mode.moon': 'MOON',
 };

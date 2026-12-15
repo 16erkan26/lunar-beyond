@@ -1,3 +1,4 @@
+import { capturePointer } from '../ui/dom';
 import type { InputManager } from './inputManager';
 
 /**
@@ -15,7 +16,7 @@ export class PointerLook {
   ) {
     const down = (e: PointerEvent) => {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      el.setPointerCapture?.(e.pointerId);
+      capturePointer(el, e.pointerId);
       if (this.pointers.size === 2) this.pinchDist = this.distance();
     };
     const move = (e: PointerEvent) => {

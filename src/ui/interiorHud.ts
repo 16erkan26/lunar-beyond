@@ -5,7 +5,7 @@ import type { MoveMode } from '../interior/player';
 import type { Telemetry } from '../mission/simulation';
 import type { VoyageTelemetry } from '../mission/voyage';
 import { hintBar } from './keyLabels';
-import { button, el, setText, toggleClass } from './dom';
+import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
 import { activeAlerts, BurnWidget, voyageSummary } from './voyageUi';
 
@@ -48,7 +48,7 @@ export class Joystick {
     };
     this.root.addEventListener('pointerdown', (e) => {
       this.pointer = e.pointerId;
-      this.root.setPointerCapture(e.pointerId);
+      capturePointer(this.root, e.pointerId);
       move(e);
     });
     this.root.addEventListener('pointermove', (e) => {
@@ -99,7 +99,7 @@ export class InteriorHud {
       const b = button(label, () => undefined);
       const release = () => input.setTouchUp(0);
       b.addEventListener('pointerdown', (e) => {
-        b.setPointerCapture(e.pointerId);
+        capturePointer(b, e.pointerId);
         input.setTouchUp(value);
       });
       b.addEventListener('pointerup', release);

@@ -857,6 +857,11 @@ export const tr = {
   'minimap.mode.auto': 'OTO',
   'minimap.mode.earth': 'DÜNYA',
   'marker.behindEarth': 'Dünya’nın arkasında',
+  'warp.label': 'HIZ {x}×',
+  'warp.tip': 'Zaman hızlandırma: 1× → 2× → 5× → 8× → 20× → 50×',
+  'warp.toast': 'Zaman {x}× hızlı akıyor',
+  'warp.normal': 'Zaman normal hızda',
+  'bind.timeWarp': 'Zaman hızlandırma',
   'minimap.mode.moon': 'AY',
 } as const;
 

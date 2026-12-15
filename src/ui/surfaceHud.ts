@@ -4,7 +4,7 @@ import { OBJECTIVES, type PlaceResult } from '../surface/baseSim';
 import { MODULE_ORDER, MODULES, type ModuleKind } from '../surface/modules';
 import { EQUIPMENT, type EquipmentKind, type SurfaceSim } from '../surface/surfaceSim';
 import { hintBar } from './keyLabels';
-import { button, el, setText, toggleClass } from './dom';
+import { button, el, setText, toggleClass, capturePointer } from './dom';
 import { formatMet } from './format';
 import { Joystick } from './interiorHud';
 
@@ -76,7 +76,7 @@ export class SurfaceHud {
     const lope = button(t('eva.lope'), () => undefined, 'lope');
     const release = () => input.setTouchUp(0);
     lope.addEventListener('pointerdown', (e) => {
-      lope.setPointerCapture(e.pointerId);
+      capturePointer(lope, e.pointerId);
       input.setTouchUp(1);
     });
     lope.addEventListener('pointerup', release);

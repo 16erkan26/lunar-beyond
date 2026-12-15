@@ -89,4 +89,4 @@ export function timeScaleFor(regime: TimeRegime): number {
   return 1;
 }
 
-export const BUILD_VERSION = '0.5.0';
+export const BUILD_VERSION = '0.5.1';

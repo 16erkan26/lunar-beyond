@@ -61,6 +61,8 @@ export class LunarController {
   readonly orbitButton: HTMLButtonElement;
   /** Set by the game: whether the whole-mission autopilot is flying. */
   autoMission: () => boolean = () => false;
+  /** Set by the game: current player time acceleration. */
+  warp: () => number = () => 1;
   private manualThrottle = 0;
   private placing: { kind: ModuleKind; yaw: number; result: PlaceResult; x: number; z: number } | null = null;
   private outcomeTimer: number | null = null;
@@ -530,6 +532,7 @@ export class LunarController {
         met: this.sim.clock,
         apMode: this.sim.autopilot ? this.sim.autopilot.mode : null,
         timeScale: timeScaleFor(this.sim.timeRegime()),
+        warp: this.warp(),
         manualThrottle: this.manualThrottle,
         dust: scene ? scene.dust.obscuration : 0,
         canEva: !!s && s.mode === 'inside' && !s.failed && l?.canEva() === true,

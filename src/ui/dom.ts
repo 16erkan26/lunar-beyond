@@ -41,3 +41,16 @@ export function setText(node: HTMLElement, text: string): void {
 export function toggleClass(node: HTMLElement, cls: string, on: boolean): void {
   if (node.classList.contains(cls) !== on) node.classList.toggle(cls, on);
 }
+
+/**
+ * Pointer capture that never throws: browsers refuse it (InvalidStateError) for a pointer
+ * that is no longer active, e.g. a mouse button released before the handler ran, or while
+ * the pointer is locked.
+ */
+export function capturePointer(target: Element, pointerId: number): void {
+  try {
+    target.setPointerCapture?.(pointerId);
+  } catch {
+    /* capture is only a convenience: the control still works without it */
+  }
+}

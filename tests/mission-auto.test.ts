@@ -48,4 +48,31 @@ describe('mission autopilot', () => {
     expect(sim.vehicle.throttle).toBeCloseTo(0.92);
     expect(sim.phase).toBe('countdown');
   });
+
+  it('time acceleration: the same mission lands softly at 8× and at 50× (≈ 1 real minute)', () => {
+    const realTime = (warp: number) => {
+      const sim = readySim();
+      const ap = new MissionAutopilot();
+      ap.engage(sim);
+      const clock = new SimClock();
+      let outcome: string | null = null;
+      let real = 0;
+      while (real < 3600 && outcome === null && sim.phase !== 'destroyed') {
+        ap.update(sim, 1 / 60);
+        clock.advance(sim, 1 / 60, warp);
+        real += 1 / 60;
+        for (const e of sim.drainEvents()) {
+          ap.onEvent(e);
+          if (e.type === 'lander.landed') outcome = e.outcome;
+        }
+      }
+      return { real, outcome };
+    };
+    const w8 = realTime(8);
+    expect(w8.outcome).toBe('soft');
+    expect(w8.real).toBeLessThan(9 * 60);
+    const w50 = realTime(50);
+    expect(w50.outcome).toBe('soft');
+    expect(w50.real).toBeLessThan(90);
+  }, 300_000);
 });

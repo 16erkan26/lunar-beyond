@@ -81,6 +81,7 @@ export const CONTEXT_BINDS: Record<InputContext, BindId[]> = {
     'abort',
     'guidanceAuto',
     'missionAuto',
+    'timeWarp',
     'burn',
     'cutoff',
     'toggleCamera',
@@ -126,6 +127,7 @@ export const CONTEXT_BINDS: Record<InputContext, BindId[]> = {
     'gear',
     'sas',
     'takeover',
+    'timeWarp',
     'toggleCamera',
     'toggleInterior',
     'quickSave',
@@ -192,6 +194,7 @@ export function defaultControls(): ControlsData {
         toggleInterior: ['KeyI'],
         missionAuto: ['KeyO'],
         lookMoon: ['KeyL'],
+        timeWarp: ['Period', 'NumpadAdd'],
       },
       interior: {
         ...COMMON,
@@ -227,6 +230,7 @@ export function defaultControls(): ControlsData {
         takeover: ['KeyP', 'KeyM'],
         toggleCamera: ['KeyC', 'KeyV'],
         toggleInterior: ['KeyI'],
+        timeWarp: ['Period', 'NumpadAdd'],
       },
       eva: {
         ...COMMON,
@@ -484,6 +488,10 @@ export const CONTROLS_KEY = 'lunar-beyond.controls';
 export function codeLabel(code: string): string {
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
+  const punct: Record<string, string> = { Period: '.', Comma: ',', Slash: '/', Minus: '-', Equal: '=', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backquote: '`', Backslash: '\\' };
+  if (punct[code]) return punct[code];
+  if (code === 'NumpadAdd') return 'Num +';
+  if (code === 'NumpadSubtract') return 'Num -';
   if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
   return code;
 }

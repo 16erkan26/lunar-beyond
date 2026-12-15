@@ -37,7 +37,9 @@ export type Action =
   /** Whole-mission autopilot on/off. */
   | 'missionAuto'
   /** External camera turns towards the Moon. */
-  | 'lookMoon';
+  | 'lookMoon'
+  /** Cycles the time acceleration (1× → 2× → 5× → 8× → 20× → 50×). */
+  | 'timeWarp';
 
 /**
  * Which control set is live. The same physical key can mean different things per
