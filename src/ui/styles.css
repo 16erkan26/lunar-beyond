@@ -1604,11 +1604,15 @@ body.desktop[data-res='4k'] #ui {
 }
 /* Ultrawide (21:9, 32:9): keep the HUD in a centred 16:9-ish safe area. */
 body.ultrawide.desktop .hud,
-body.ultrawide.desktop .desk-hud,
 body.ultrawide.desktop .landing-hud,
 body.ultrawide.desktop .surface-hud {
   left: max(0px, calc((100vw - 2.1 * 100vh) / 2));
   right: max(0px, calc((100vw - 2.1 * 100vh) / 2));
+}
+/* The PC telemetry column has a fixed width: it stays on the right edge of the safe area. */
+body.ultrawide.desktop .desk-hud {
+  left: auto;
+  right: calc(max(0px, calc((100vw - 2.1 * 100vh) / 2)) + var(--sar) + 10px);
 }
 
 /* --- Separate PC HUD: the phone's corner cells are replaced by a telemetry column + map. */
@@ -1939,6 +1943,7 @@ body.pointer-locked .tooltip {
 /* PC: the on-screen flight buttons stay mouse-clickable, left of the telemetry column. */
 body.desktop:not(.touch) .hud .controls {
   right: calc(var(--sar) + 320px);
+  bottom: calc(var(--sab) + 44px);
   width: 90px;
 }
 body.desktop:not(.touch) .hud .controls .stage {

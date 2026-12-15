@@ -4,7 +4,11 @@ Dünya'dan Ay'a yolculuk simülatörü. **Faz 1**'de oyuncu roketi rampada hazı
 
 **Oyun bağlantısı (tarayıcıda tek tıkla oynanır):** https://16erkan26.github.io/lunar-beyond/
 
-### Son güncelleme (v0.5.1)
+### Son güncelleme (v0.5.2)
+
+- **PC geniş pencere düzeltmesi:** Tarayıcı penceresi çok geniş ve kısa olduğunda (en/boy oranı 2,2'den büyük, örneğin geniş monitör ya da yer imleri çubuğu açık bir dizüstü) sağdaki telemetri ve yörünge haritası sütunu sola kayıp gaz çubuğunun üstüne biniyordu. Artık her zaman sağda kalır.
+
+### v0.5.1
 
 - **PC çökmesi düzeltildi:** Bazı Chrome/Edge sürümlerinde fareyle tıklarken çıkan `InvalidStateError: setPointerCapture` hata ekranı artık çıkmaz. İşaretçi yakalama yalnızca kolaylık amaçlıdır; tarayıcı reddederse oyun sessizce devam eder. Bu tür zararsız tarayıcı hataları artık oyunu durdurmaz.
 - **Zaman hızlandırma (HIZ düğmesi, PC'de `.` nokta ya da Numpad +):** 1× → 2× → 5× → 8× → 20× → 50×. Hızlandırma fizik adımını büyütmez, aynı küçük adımdan saniyede daha çok atar; bu yüzden yörünge hesabı 1× ile aynı doğrulukta kalır. Otomatik görevin ölçülen gerçek süresi: 1×'te yaklaşık 55 dakika, 8×'te yaklaşık 7 dakika, 50×'te yaklaşık 1 dakika. Elle inişe geçtiğinizde, araç indiğinde ya da kaybolduğunda hız kendiliğinden 1×'e döner. Zayıf cihazlarda yüksek hızlar kare hızını düşürebilir.
